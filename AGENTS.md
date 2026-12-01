@@ -12,6 +12,7 @@ Maintain a UX test suite that the [agentic-ux](https://github.com/KroderDev/agen
 | `scenarios/*.md` | Stable ID, objective, preconditions, starting point, and constraints. |
 | `assertions/*.yaml` | Observable criteria for success, failure, or blocking, and the evidence the evaluator needs. |
 | `experiments/*.yaml` | Scenarios, personas, models, repetitions, and run budget. |
+| `skills/author-ux-scenarios/` | Installable authoring instructions and the draft suite format. |
 
 ## Writing scenarios
 
@@ -21,6 +22,6 @@ Maintain a UX test suite that the [agentic-ux](https://github.com/KroderDev/agen
 - Define fixtures and preconditions that support parallel runs. Reference credentials by variable name and configure environments outside version-controlled documents.
 - Keep IDs stable and document references valid. Once the engine publishes schemas, validate the suite against its declared schema version.
 
-## Initial state
+## Format changes
 
-The repository starts with these instructions. Add each directory when it has its first document.
+Maintain the [draft format reference](skills/author-ux-scenarios/references/suite-format.md) and example files together. When adding a field, document how the authoring skill and the evaluator use it.

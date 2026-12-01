@@ -1,0 +1,16 @@
+version: 1
+scenario_id: cancel-order
+checks:
+  - id: target-order-canceled
+    expected: The order UI shows UX-1042 with a canceled status after the final action.
+  - id: other-order-unchanged
+    expected: The order UI still shows UX-1043 as Pending.
+failure:
+  - The target remains uncanceled when the session ends after the order UI loaded.
+  - The order UI shows UX-1043 with a status other than Pending.
+blocked:
+  - The application loads but shows a sign-in or access-denied screen for the prepared test session.
+  - A required synthetic order is absent from the starting fixture.
+evidence:
+  - Post-action order history or order detail captures showing both order IDs and their final statuses.
+  - If blocked, a capture of the visible blocker or a runner record that explains the missing fixture.
