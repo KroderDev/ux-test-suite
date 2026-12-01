@@ -1,0 +1,26 @@
+# AGENTS.md
+
+## Purpose
+
+Maintain a UX test suite that the [agentic-ux](https://github.com/KroderDev/agentic-ux) engine can run through the user interface of a deployed application. Use synthetic data and describe outcomes that a person can observe in the browser.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `personas/*.md` | Experience, expectations, and behavior for novice, expert, and exploratory personas. |
+| `scenarios/*.md` | Stable ID, objective, preconditions, starting point, and constraints. |
+| `assertions/*.yaml` | Observable criteria for success, failure, or blocking, and the evidence the evaluator needs. |
+| `experiments/*.yaml` | Scenarios, personas, models, repetitions, and run budget. |
+
+## Writing scenarios
+
+- Phrase objectives in the user's language. Include step-by-step navigation only when the study evaluates that specific path.
+- Keep withheld assertions outside the materials provided to the agent. Avoid references to source code, internal APIs, and private implementation details.
+- Use the exploratory persona to test user mistakes and recovery in authorized workflows, such as form validation or cancellation with test data.
+- Define fixtures and preconditions that support parallel runs. Reference credentials by variable name and configure environments outside version-controlled documents.
+- Keep IDs stable and document references valid. Once the engine publishes schemas, validate the suite against its declared schema version.
+
+## Initial state
+
+The repository starts with these instructions. Add each directory when it has its first document.
