@@ -1,0 +1,12 @@
+version: 1
+id: order-cancellation-smoke
+scenario_ids:
+  - cancel-order
+persona_ids:
+  - novice-shopper
+models:
+  - baseline
+repetitions: 1
+budget:
+  max_steps: 10
+  timeout_seconds: 90
