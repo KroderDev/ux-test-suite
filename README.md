@@ -37,7 +37,7 @@ A missing starting order or an unexpected sign-in screen blocks the run; capture
 
 ## Use the authoring skill
 
-Use the [reviewed installation guide](docs/authoring-install.md) to copy just the [`author-ux-scenarios`](skills/author-ux-scenarios/SKILL.md) text package into a project from an exact source revision. It includes the draft v1 templates and a [redacted worked example with a fixture checklist](skills/author-ux-scenarios/examples/reading-list/README.md). No existing suite or engine is needed to start drafting.
+Use the [reviewed installation guide](docs/authoring-install.md) to copy just the [`author-ux-scenarios`](skills/author-ux-scenarios/SKILL.md) text package into a project from an exact source revision. It includes draft v1 templates and tasks for designing personas, planning a controlled comparison, and reviewing a suite, all using the same [synthetic reading-list example](skills/author-ux-scenarios/examples/reading-list/README.md). No existing suite or engine is needed to start drafting.
 
 Try asking your authoring agent to “Use `author-ux-scenarios` to draft a UX scenario in this empty project. Follow the bundled example and keep assertions separate for the evaluator.”
 

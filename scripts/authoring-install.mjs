@@ -18,12 +18,17 @@ const draftFiles = [
 const packageFiles = new Set([
   'SKILL.md',
   'references/suite-format.md',
+  'references/persona-design.md',
+  'references/controlled-experiment.md',
+  'references/suite-review.md',
   ...['README.md', ...draftFiles].map((file) => join(examplePath, file)),
 ]);
 const engineCommit = '06d0e0fa2825a7c104b0540aa0ad215d00b34d90';
 const scenario = 'file-saved-article';
 const persona = 'occasional-reader';
 const experiment = 'reading-list-smoke';
+const frequent = 'frequent-reader';
+const comparison = 'reading-list-personas';
 
 function verifyPackage(root) {
   assert.ok(lstatSync(root).isDirectory(), `${root}: expected a directory, not a link`);
@@ -66,6 +71,12 @@ function installDraft(project) {
     mkdirSync(dirname(target));
     copyFileSync(join(installed, examplePath, file), target);
   }
+  return installed;
+}
+
+function examples(installed, reference) {
+  const text = readFileSync(join(installed, 'references', `${reference}.md`), 'utf8');
+  return [...text.matchAll(/^```\w+\r?\n([\s\S]*?)^```$/gm)].map(([, body]) => body.trimEnd());
 }
 
 function runCli(engine, project, ...args) {
@@ -79,29 +90,80 @@ function runCli(engine, project, ...args) {
   return result;
 }
 
-function verifyDraft(engine, project) {
+function verifyValidation(engine, project) {
   const validation = runCli(engine, project, 'validate', '.');
   assert.equal(validation.status, 0, validation.stderr);
-  const planned = runCli(engine, project, 'plan', '.', experiment);
+}
+
+function verifyPlan(engine, project, id, members) {
+  const planned = runCli(engine, project, 'plan', '.', id);
   assert.equal(planned.status, 0, planned.stderr);
   const plan = JSON.parse(planned.stdout);
   assert.match(plan.suite_revision, /^[a-f0-9]{64}$/);
   assert.deepEqual(plan, {
     version: 1,
-    experiment_id: experiment,
+    experiment_id: id,
     suite_revision: plan.suite_revision,
-    runs: [{
-      run_id: `${plan.suite_revision}-1`,
+    runs: members.map(([persona_id, model, repetition], index) => ({
+      run_id: `${plan.suite_revision}-${index + 1}`,
       scenario_id: scenario,
-      persona_id: persona,
-      model: 'baseline',
-      repetition: 1,
+      persona_id,
+      model,
+      repetition,
       budget: { max_steps: 10, timeout_seconds: 90 },
-    }],
+    })),
   });
+  return plan.runs;
 }
 
-function verifyIsolation(project, loadSuite) {
+function verifyPersonas(engine, project, installed, loadSuite) {
+  const [accepted, duplicateBehavior] = examples(installed, 'persona-design');
+  const path = join(project, 'personas', `${frequent}.md`);
+  writeFileSync(path, `${accepted}\n`);
+  verifyValidation(engine, project);
+  const suite = loadSuite(project);
+  const first = suite.brief(scenario, persona);
+  const second = suite.brief(scenario, frequent);
+  assert.equal(second.objective, first.objective);
+  assert.equal(second.startingPoint, first.startingPoint);
+  assert.notEqual(second.persona.behavior, first.persona.behavior);
+
+  writeFileSync(path, `${accepted.replace(second.persona.behavior, duplicateBehavior)}\n`);
+  verifyValidation(engine, project);
+  const rejected = loadSuite(project).brief(scenario, frequent);
+  assert.deepEqual(rejected, { ...second, persona: { ...second.persona, behavior: first.persona.behavior } });
+  writeFileSync(path, `${accepted}\n`);
+  console.log('Persona: same goal and starting point; distinct behavior accepted, duplicate behavior rejected in review.');
+}
+
+function verifyBudget(runs, steps, seconds) {
+  assert.equal(runs.reduce((total, run) => total + run.budget.max_steps, 0), steps);
+  assert.equal(runs.reduce((total, run) => total + run.budget.timeout_seconds, 0), seconds);
+}
+
+function verifyComparison(engine, project, installed) {
+  const [accepted, twoModels] = examples(installed, 'controlled-experiment');
+  const path = join(project, 'experiments', `${comparison}.yaml`);
+  writeFileSync(path, `${accepted}\n`);
+  verifyValidation(engine, project);
+  const runs = verifyPlan(engine, project, comparison, [
+    [persona, 'baseline', 1], [persona, 'baseline', 2],
+    [frequent, 'baseline', 1], [frequent, 'baseline', 2],
+  ]);
+  verifyBudget(runs, 40, 360);
+
+  writeFileSync(path, `${accepted.replace('models:\n  - baseline', twoModels)}\n`);
+  verifyValidation(engine, project);
+  const twoFactorRuns = verifyPlan(engine, project, comparison, [
+    [persona, 'baseline', 1], [persona, 'baseline', 2], [persona, 'comparison', 1], [persona, 'comparison', 2],
+    [frequent, 'baseline', 1], [frequent, 'baseline', 2], [frequent, 'comparison', 1], [frequent, 'comparison', 2],
+  ]);
+  verifyBudget(twoFactorRuns, 80, 720);
+  writeFileSync(path, `${accepted}\n`);
+  console.log('Experiment: 4 runs (40 steps, 360 run-seconds); 8-run two-factor plan rejected in review.');
+}
+
+function verifyBriefReview(engine, project, installed, loadSuite) {
   const baseline = loadSuite(project);
   const brief = baseline.brief(scenario, persona);
   assert.deepEqual(Object.keys(brief).sort(), ['objective', 'persona', 'startingPoint']);
@@ -119,29 +181,43 @@ function verifyIsolation(project, loadSuite) {
   assert.ok(!JSON.stringify(markedBrief).includes(canary), 'Evaluator canary reached the tester brief');
   assert.deepEqual(markedBrief, brief, 'Changing evaluator assertions changed the tester brief');
   writeFileSync(assertionFile, original);
+
+  const [leak] = examples(installed, 'suite-review');
+  assert.ok(original.includes(`  - ${leak}\n`), 'Leak example must come from the evaluator checklist');
+  assert.ok(!JSON.stringify(brief).includes(leak));
+  const scenarioFile = join(project, 'scenarios', `${scenario}.md`);
+  const clean = readFileSync(scenarioFile, 'utf8');
+  writeFileSync(scenarioFile, clean.replace('\n\n## Preconditions', `\n\n${leak}\n\n## Preconditions`));
+  verifyValidation(engine, project);
+  assert.ok(loadSuite(project).brief(scenario, persona).startingPoint.includes(leak));
+  writeFileSync(scenarioFile, clean);
 }
 
-function verifyRejection(engine, project) {
-  const experimentFile = join(project, 'experiments', `${experiment}.yaml`);
+function verifyStaleReference(engine, project) {
+  const experimentFile = join(project, 'experiments', `${comparison}.yaml`);
   const original = readFileSync(experimentFile, 'utf8');
   const changed = original.replace(`  - ${scenario}\n`, '  - missing-article\n');
   assert.notEqual(changed, original, 'The broken scenario reference mutation did not apply');
   writeFileSync(experimentFile, changed);
   const rejected = runCli(engine, project, 'validate', '.');
   assert.equal(rejected.status, 1, rejected.stderr);
-  assert.ok(rejected.stderr.includes(`experiments/${experiment}.yaml: unknown scenario missing-article`), rejected.stderr);
+  assert.ok(rejected.stderr.includes(`experiments/${comparison}.yaml: unknown scenario missing-article`), rejected.stderr);
+  writeFileSync(experimentFile, original);
 }
 
-async function verifyWithEngine(engine, project) {
+async function verifyWithEngine(engine, project, installed) {
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: engine, encoding: 'utf8', timeout: 5_000 }).trim();
   assert.equal(revision, engineCommit, 'Unexpected agentic-ux source commit');
   const { version } = JSON.parse(readFileSync(join(engine, 'package.json'), 'utf8'));
   assert.equal(version, '0.4.0', 'Unexpected agentic-ux version');
-  verifyDraft(engine, project);
+  verifyValidation(engine, project);
+  verifyPlan(engine, project, experiment, [[persona, 'baseline', 1]]);
   const { loadSuite } = await import(pathToFileURL(join(engine, 'dist/suite.js')));
-  verifyIsolation(project, loadSuite);
-  verifyRejection(engine, project);
-  console.log('agentic-ux v0.4.0 validated and planned one run, withheld mutated assertions from the tester brief, and rejected the broken scenario reference.');
+  verifyPersonas(engine, project, installed, loadSuite);
+  verifyComparison(engine, project, installed);
+  verifyBriefReview(engine, project, installed, loadSuite);
+  verifyStaleReference(engine, project);
+  console.log('Suite review: isolated brief accepted; stale reference rejected by validation and leaked evidence rejected in review.');
 }
 
 try {
@@ -151,9 +227,9 @@ try {
   assert.ok(temp !== checkout && !temp.startsWith(`${checkout}${sep}`), 'The temporary directory must be outside the checkout');
   const project = mkdtempSync(join(temp, 'authoring-install-'));
   try {
-    installDraft(project);
+    const installed = installDraft(project);
     console.log(`Installed ${packageFiles.size} text files and prepared the worked example in a fresh project.`);
-    if (engineDir) await verifyWithEngine(resolve(engineDir), project);
+    if (engineDir) await verifyWithEngine(resolve(engineDir), project, installed);
   } finally {
     rmSync(project, { recursive: true, force: true });
   }
