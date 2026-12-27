@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/KroderDev/ux-test-suite/compare/v0.4.0...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* guide persona design, controlled experiments and suite review ([#29](https://github.com/KroderDev/ux-test-suite/issues/29)) ([5e993e1](https://github.com/KroderDev/ux-test-suite/commit/5e993e1feeff3789020dc3d87cab5d0be86f6819))
+* verify standalone authoring with a synthetic reading list ([#27](https://github.com/KroderDev/ux-test-suite/issues/27)) ([5b770d2](https://github.com/KroderDev/ux-test-suite/commit/5b770d29dd1015da1cb33bbbf6f777fcb8c6c8b6))
+
 ## [0.4.0](https://github.com/KroderDev/ux-test-suite/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 
