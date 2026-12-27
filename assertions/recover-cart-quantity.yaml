@@ -1,0 +1,20 @@
+version: 1
+scenario_id: recover-cart-quantity
+checks:
+  - id: invalid-quantity-rejected
+    expected: When the draft of 0 is submitted, the cart identifies the navy quantity as invalid, tells the shopper the allowed range of 1 to 5, and still shows one saved unit of each tote.
+  - id: corrected-quantity-saved
+    expected: After the correction, the cart shows TOTE-NAVY with a saved quantity of 2 and no remaining error on that field. The saved quantity is still 2 after reloading.
+  - id: other-line-unchanged
+    expected: The cart still contains exactly the two original lines after the correction and reload, with TOTE-SAND at its original quantity of 1.
+failure:
+  - The invalid draft is accepted, changes a saved quantity, or is rejected without feedback identifying the affected quantity and its allowed range.
+  - After a meaningful start, the session ends without the tester encountering the validation response and saving 2 navy totes, or the correction disappears on reload.
+  - The sand line is changed or removed, or an unrelated line is added.
+blocked:
+  - The prepared guest session cannot open the editable cart without signing in.
+  - The editable cart does not start with both seeded lines, their original saved quantities, and the unsubmitted navy draft of 0.
+evidence:
+  - Capture the initial cart with both saved lines and the invalid draft, then capture the cart immediately after the invalid submission, showing the validation response and saved quantities.
+  - Capture the cart after the corrected submission and again after reload, showing both item IDs, the complete line list, and their saved quantities.
+  - If blocked, capture the visible blocker or record which starting prerequisite was missing.

@@ -1,0 +1,20 @@
+version: 1
+scenario_id: search-catalog
+checks:
+  - id: target-in-results
+    expected: After searching, the results show a Canvas Tote in navy identified as TOTE-NAVY.
+  - id: target-details-open
+    expected: The product details opened from the results show Canvas Tote, Navy, and TOTE-NAVY.
+  - id: cart-stays-empty
+    expected: The cart indicator still shows zero items after the search and product view.
+failure:
+  - After a meaningful start, the search for the navy Canvas Tote shows no matching item, or the session ends without the tester opening the matching product details.
+  - The product details opened as the target show the wrong color or item ID.
+  - The cart indicator shows any items during the task.
+blocked:
+  - The prepared guest session cannot open the catalog landing page without signing in.
+  - The fixture preflight finds the wrong catalog, no search surface, or a nonempty starting cart.
+evidence:
+  - Capture the results after the search with the submitted query and the matching item identity visible, or capture the results that prevented success.
+  - Capture the opened product details and the cart count after browsing, and retain any browser capture of a cart change during the task.
+  - If blocked, capture the visible blocker or record which starting prerequisite was missing.
