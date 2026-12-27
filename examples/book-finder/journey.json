@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "path": "/",
+  "before": { "role": "heading", "name": "Book finder" },
+  "steps": [
+    { "action": "fill", "target": { "role": "textbox", "name": "Book title" }, "sample": "title" },
+    { "action": "press", "target": { "role": "textbox", "name": "Book title" }, "key": "Tab" },
+    { "action": "press", "target": { "role": "button", "name": "Find book" }, "key": "Enter" },
+    { "action": "scroll", "pixels": 500 },
+    { "action": "activate", "target": { "role": "link", "name": "Maps for a Paper Moon" }, "path": "/details" }
+  ],
+  "after": { "role": "heading", "name": "Maps for a Paper Moon" }
+}
