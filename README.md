@@ -4,7 +4,7 @@ A versioned collection of browser-based UX test cases for [agentic-ux](https://g
 
 ## Start here
 
-The [order cancellation example](scenarios/cancel-order.md) asks a customer to cancel a synthetic order. Its [assertions](assertions/cancel-order.yaml) check the final state, and its [experiment](experiments/order-cancellation.yaml) compares three personas across two model slots with two repetitions each.
+The [order cancellation example](scenarios/cancel-order.md) asks a customer to cancel a synthetic order. Its [assertions](assertions/cancel-order.yaml) check the final state, and its [experiment](experiments/order-cancellation.yaml) compares three personas across two model slots with two repetitions each. See the [cancellation experiment plans](docs/cancellation-experiments.md) for a one-run smoke check and separate persona and model comparisons.
 
 The suite also defines [catalog search](scenarios/search-catalog.md), [cart quantity recovery](scenarios/recover-cart-quantity.md), [return policy lookup](scenarios/find-return-policy.md) and [email preferences](scenarios/update-email-preferences.md). The [reference shop fixtures](docs/search-recovery-fixtures.md) describe the starting state and controls for each case. The [compatibility matrix](docs/search-recovery-fixtures.md#compatibility-matrix) records what the engine observed in ten isolated Chromium sessions.
 
@@ -18,7 +18,7 @@ For other comparisons, the suite also includes [goal-oriented](personas/goal-ori
 | `experiments/` | Scenario and persona selections, model slots, repetitions, and per-run budgets |
 | `skills/` | Installable guidance for agents that author suite inputs |
 
-The [v1 format](skills/author-ux-scenarios/references/suite-format.md) is a draft. CI verifies this catalog and the cancellation plan against a [pinned engine release](docs/automation.md#engine-conformance).
+The [v1 format](skills/author-ux-scenarios/references/suite-format.md) is a draft. CI verifies this catalog and the cancellation plans against a [pinned engine release](docs/automation.md#engine-conformance).
 
 ## Run the order cancellation example
 
@@ -57,6 +57,6 @@ node scripts/validate.mjs
 node --test
 ```
 
-See [engine conformance](docs/automation.md#engine-conformance) to verify the catalog and order-cancellation plan against the pinned engine source checkout.
+See [engine conformance](docs/automation.md#engine-conformance) to verify the catalog and cancellation plans against the pinned engine source checkout.
 
 See [ADR 0001](docs/adr/0001-separate-suite-and-authoring-skill.md) for the boundary between the suite, skill, and engine.

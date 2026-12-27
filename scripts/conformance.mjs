@@ -7,7 +7,33 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const suite = fileURLToPath(new URL('../', import.meta.url));
-const experiment = 'order-cancellation';
+const comparisonBudget = { max_steps: 20, timeout_seconds: 180 };
+const experiments = {
+  'order-cancellation': {
+    personas: ['novice-shopper', 'experienced-shopper', 'exploratory-shopper'],
+    models: ['baseline', 'comparison'],
+    repetitions: 2,
+    budget: comparisonBudget,
+  },
+  'order-cancellation-smoke': {
+    personas: ['novice-shopper'],
+    models: ['baseline'],
+    repetitions: 1,
+    budget: { max_steps: 10, timeout_seconds: 90 },
+  },
+  'order-cancellation-persona-comparison': {
+    personas: ['novice-shopper', 'experienced-shopper'],
+    models: ['baseline'],
+    repetitions: 2,
+    budget: comparisonBudget,
+  },
+  'order-cancellation-model-comparison': {
+    personas: ['novice-shopper'],
+    models: ['baseline', 'comparison'],
+    repetitions: 2,
+    budget: comparisonBudget,
+  },
+};
 const engineVersion = '0.3.0';
 const invalidCases = [
   ['bad Markdown section', 'scenarios/cancel-order.md', '## Objective', '## Summary'],
@@ -53,32 +79,25 @@ function runCli(engine, ...args) {
   return result;
 }
 
-function verifyPlan(plan) {
-  assert.equal(plan.version, 1, 'plan version');
-  assert.equal(plan.experiment_id, experiment, 'planned experiment');
-  assert.ok(typeof plan.suite_revision === 'string' && plan.suite_revision.trim(), 'plan needs a suite revision');
-  assert.ok(Array.isArray(plan.runs), 'plan runs must be an array');
-  assert.equal(plan.runs.length, 12, 'order-cancellation must have 12 runs');
+export function verifyPlan(plan, experiment) {
+  const { personas, models, repetitions, budget } = experiments[experiment];
+  assert.equal(plan.version, 1, `${experiment}: plan version`);
+  assert.equal(plan.experiment_id, experiment, `${experiment}: planned experiment ID`);
+  assert.equal(typeof plan.suite_revision, 'string', `${experiment}: suite revision must be a string`);
+  assert.match(plan.suite_revision, /^[a-f0-9]{64}$/, `${experiment}: suite revision must be lowercase SHA-256`);
+  assert.ok(Array.isArray(plan.runs), `${experiment}: plan runs must be an array`);
+  const expected = personas.flatMap((persona) => models.flatMap((model) =>
+    Array.from({ length: repetitions }, (_, index) => ['cancel-order', persona, model, index + 1]),
+  ));
+  assert.equal(plan.runs.length, expected.length, `${experiment}: expected ${expected.length} runs`);
 
-  const runIds = new Set();
-  const combinations = [];
-  for (const run of plan.runs) {
-    assert.ok(typeof run.run_id === 'string' && run.run_id.trim(), 'each run needs an ID');
-    assert.ok(!runIds.has(run.run_id), `duplicate run ID: ${run.run_id}`);
-    runIds.add(run.run_id);
-    assert.deepEqual(run.budget, { max_steps: 20, timeout_seconds: 180 }, `budget for ${run.run_id}`);
-    combinations.push(JSON.stringify([run.scenario_id, run.persona_id, run.model, run.repetition]));
+  for (const [index, run] of plan.runs.entries()) {
+    const label = `${experiment}: run ${index + 1}`;
+    assert.equal(run.run_id, `${plan.suite_revision}-${index + 1}`, `${label}: run ID`);
+    assert.deepEqual(run.budget, budget, `${label}: budget`);
+    const combination = [run.scenario_id, run.persona_id, run.model, run.repetition];
+    assert.deepEqual(combination, expected[index], `${label}: scenario, persona, model and repetition`);
   }
-
-  const expected = [];
-  for (const persona of ['novice-shopper', 'experienced-shopper', 'exploratory-shopper']) {
-    for (const model of ['baseline', 'comparison']) {
-      for (const repetition of [1, 2]) {
-        expected.push(JSON.stringify(['cancel-order', persona, model, repetition]));
-      }
-    }
-  }
-  assert.deepEqual(combinations.sort(), expected.sort(), 'planned scenario, persona, model and repetition matrix');
 }
 
 function verifyRejection(engine, [label, relativePath, before, after]) {
@@ -106,26 +125,30 @@ function verifyConformance(engine) {
   const validation = runCli(engine, 'validate', suite);
   assert.equal(validation.status, 0, `validate: expected exit 0, got ${validation.status}\n${validation.stderr}`);
 
-  const plan = runCli(engine, 'plan', suite, experiment);
-  assert.equal(plan.status, 0, `plan: expected exit 0, got ${plan.status}\n${plan.stderr}`);
-  verifyPlan(JSON.parse(plan.stdout));
+  for (const experiment of Object.keys(experiments)) {
+    const plan = runCli(engine, 'plan', suite, experiment);
+    assert.equal(plan.status, 0, `plan ${experiment}: expected exit 0, got ${plan.status}\n${plan.stderr}`);
+    verifyPlan(JSON.parse(plan.stdout), experiment);
+  }
 
   for (const invalidCase of invalidCases) verifyRejection(engine, invalidCase);
 }
 
-try {
-  const [engineDir, mode, ...extra] = process.argv.slice(2);
-  if (!engineDir || (mode !== undefined && mode !== '--verify-pin') || extra.length) {
-    throw new Error('Usage: node scripts/conformance.mjs <engine-dir> [--verify-pin]');
+if (import.meta.main) {
+  try {
+    const [engineDir, mode, ...extra] = process.argv.slice(2);
+    if (!engineDir || (mode !== undefined && mode !== '--verify-pin') || extra.length) {
+      throw new Error('Usage: node scripts/conformance.mjs <engine-dir> [--verify-pin]');
+    }
+    const engine = resolve(engineDir);
+    verifyPin(engine);
+    console.log('Engine version and v1 schema pins verified.');
+    if (mode !== '--verify-pin') {
+      verifyConformance(engine);
+      console.log('Engine validation, four experiment plans and invalid-suite diagnostics verified.');
+    }
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
   }
-  const engine = resolve(engineDir);
-  verifyPin(engine);
-  console.log('Engine version and v1 schema pins verified.');
-  if (mode !== '--verify-pin') {
-    verifyConformance(engine);
-    console.log('Engine validation, order-cancellation plan and invalid-suite diagnostics verified.');
-  }
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
 }
