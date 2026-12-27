@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const suite = fileURLToPath(new URL('../', import.meta.url));
 const experiment = 'order-cancellation';
-const engineVersion = '0.1.0';
+const engineVersion = '0.3.0';
 const invalidCases = [
   ['bad Markdown section', 'scenarios/cancel-order.md', '## Objective', '## Summary'],
   ['malformed ID', 'personas/novice-shopper.md', 'id: novice-shopper', 'id: Novice_Shopper'],
