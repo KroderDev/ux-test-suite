@@ -30,4 +30,13 @@ Try asking your agent to “Draft a UX scenario for a first-time customer cancel
 
 Use the [draft format reference](skills/author-ux-scenarios/references/suite-format.md) to propose a scenario and its assertions. Add a persona or experiment when it introduces a perspective or comparison the suite does not yet cover. For feedback on the format, open an issue with a user flow and the information that was hard to express.
 
+From the repository root with Node.js 24:
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+sha256sum -c .agents/skills.sha256
+node scripts/validate.mjs
+node --test
+```
+
 See [ADR 0001](docs/adr/0001-separate-suite-and-authoring-skill.md) for the boundary between the suite, skill, and engine.

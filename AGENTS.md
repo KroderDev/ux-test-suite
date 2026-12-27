@@ -25,3 +25,12 @@ Maintain a UX test suite that the [agentic-ux](https://github.com/KroderDev/agen
 ## Format changes
 
 Maintain the [draft format reference](skills/author-ux-scenarios/references/suite-format.md) and example files together. When adding a field, document how the authoring skill and the evaluator use it.
+
+## Contribution and validation
+
+- Follow [CONTRIBUTING.md](CONTRIBUTING.md). Use synthetic data, independently resettable fixtures, stable IDs and valid document references; never expose withheld assertions to the tester.
+- Keep changes simple (KISS). Do not add comments to code, tests, or configuration; explain decisions in documentation instead.
+- For behavior or validation changes, use red-green-refactor: add a failing test, implement the smallest change, then refactor with tests passing. Run `node --test` and `node scripts/validate.mjs` with Node 24 before submitting.
+- Treat the published authoring skill as distinct from the project skills used to contribute. Follow the integrity and usage instructions in [docs/skills.md](docs/skills.md); the authoring skill is under `skills/author-ux-scenarios/`.
+- Record consequential suite-contract decisions as numbered ADRs in `docs/adr/`. Keep the draft format reference, authoring instructions, and examples aligned when changing the contract.
+- Use a Conventional Commit-style pull request title. Pull requests are squash-merged.

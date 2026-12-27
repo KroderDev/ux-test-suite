@@ -1,0 +1,18 @@
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ['docs/**', '*.md']
+ci:
+  - changed-files:
+      - any-glob-to-any-file: ['.github/**', 'release-please-config.json', '.release-please-manifest.json', 'version.txt']
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: ['package.json', 'package-lock.json', '.github/dependabot.yml']
+skills:
+  - changed-files:
+      - any-glob-to-any-file: ['.agents/**', 'skills/**']
+suite:
+  - changed-files:
+      - any-glob-to-any-file: ['scenarios/**', 'assertions/**', 'personas/**', 'experiments/**']
+tests:
+  - changed-files:
+      - any-glob-to-any-file: ['test/**', 'scripts/validate.mjs']
