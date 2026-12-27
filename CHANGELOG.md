@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/KroderDev/ux-test-suite/compare/v0.5.0...v0.6.0) (2026-12-27)
+
+
+### Features
+
+* add a task persistence case for local TodoMVC ([#32](https://github.com/KroderDev/ux-test-suite/issues/32)) ([824e9b8](https://github.com/KroderDev/ux-test-suite/commit/824e9b831ab017e54e3490f5fffd940f805caec1))
+* prepare blinded review packets and join independent responses ([#34](https://github.com/KroderDev/ux-test-suite/issues/34)) ([2c53813](https://github.com/KroderDev/ux-test-suite/commit/2c538131e248e5feb4b44e7c1bf1c3aa2de030dd))
+
 ## [0.5.0](https://github.com/KroderDev/ux-test-suite/compare/v0.4.0...v0.5.0) (2026-12-27)
 
 
