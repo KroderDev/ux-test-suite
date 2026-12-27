@@ -17,6 +17,8 @@ This example is redacted by construction: the reading list, titles and shelf are
 3. Review the draft against the format. With an already built agentic-ux v0.4.0, run `node /absolute/path/to/agentic-ux/dist/cli.js validate .` and `node /absolute/path/to/agentic-ux/dist/cli.js plan . reading-list-smoke` from the draft suite root. These v1 checks need no browser, model or live fixtures. Without the engine, review the four documents manually and mark engine validation pending.
 4. To see a rejected draft, change the experiment's scenario reference from `file-saved-article` to `missing-article`. The engine should reject the experiment for referencing a scenario that is not present. Restore the original reference before planning again.
 
+Next, [add a contrasting reader](../../references/persona-design.md), [plan the comparison](../../references/controlled-experiment.md), and [review the draft](../../references/suite-review.md).
+
 ## Fixture checklist before any browser run
 
 - [ ] Prepare an authorized synthetic workspace and an independently seeded member per run. No production connection or real credentials enter the suite, browser evidence or brief.
