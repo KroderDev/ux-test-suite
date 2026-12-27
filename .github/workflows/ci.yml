@@ -29,3 +29,36 @@ jobs:
       - run: sha256sum -c .agents/skills.sha256
       - run: node scripts/validate.mjs
       - run: node --test
+
+  conformance:
+    name: Check pinned engine conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: suite
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: KroderDev/agentic-ux
+          ref: '6511152181224e128d7e22f073562d66e173e328'
+          path: agentic-ux
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node suite/scripts/conformance.mjs agentic-ux --verify-pin
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: '11.25.0'
+          package_json_file: agentic-ux/package.json
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: agentic-ux
+      - run: pnpm build
+        working-directory: agentic-ux
+      - name: Run offline conformance
+        run: >-
+          sudo -n unshare --net --setuid "$(id -u)" --setgid "$(id -g)" --
+          "$(command -v node)" suite/scripts/conformance.mjs agentic-ux
