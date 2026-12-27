@@ -10,12 +10,15 @@ The suite also defines [catalog search](scenarios/search-catalog.md), [cart quan
 
 For other comparisons, the suite also includes [goal-oriented](personas/goal-oriented-shopper.md) and [cautious](personas/cautious-shopper.md) shoppers. The [behavior review](docs/persona-behavior-review.md) explains when to choose each of the five profiles.
 
+Use the [evaluator benchmark](docs/benchmark.md) to check whether known defects are detected without flagging clean controls. It covers visual stability, keyboard access, cancellation of the wrong order and cart quantity recovery. Keep expectations and recordings out of tester sessions.
+
 | Path | Contents |
 | --- | --- |
 | `personas/` | User knowledge, expectations, and behavior |
 | `scenarios/` | Goals, starting points, preconditions, and constraints |
 | `assertions/` | Observable outcomes and required evidence for the evaluator |
 | `experiments/` | Scenario and persona selections, model slots, repetitions, and per-run budgets |
+| `benchmark/` | Evaluator-only expectations for paired browser controls |
 | `skills/` | Installable guidance for agents that author suite inputs |
 
 The [v1 format](skills/author-ux-scenarios/references/suite-format.md) is a draft. CI verifies this catalog and the cancellation plans against a [pinned engine release](docs/automation.md#engine-conformance).

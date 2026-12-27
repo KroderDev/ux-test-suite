@@ -17,7 +17,7 @@ function checkout(t, version) {
 }
 
 function schemas(t, names) {
-  const engine = checkout(t, '0.3.0');
+  const engine = checkout(t, '0.4.0');
   const dir = join(engine, 'schemas', 'v1');
   mkdirSync(dir, { recursive: true });
   for (const name of names) writeFileSync(join(dir, `${name}.schema.json`), '{}\n');
@@ -32,9 +32,9 @@ function verifyPin(engine) {
 }
 
 test('rejects an engine version other than the pinned release', (t) => {
-  const { status, stderr } = verifyPin(checkout(t, '0.1.0'));
+  const { status, stderr } = verifyPin(checkout(t, '0.3.0'));
   assert.equal(status, 1);
-  assert.match(stderr, /package\.json: expected engine version 0\.3\.0, got 0\.1\.0/);
+  assert.match(stderr, /package\.json: expected engine version 0\.4\.0, got 0\.3\.0/);
 });
 
 test('rejects missing and unexpected schema entries', (t) => {

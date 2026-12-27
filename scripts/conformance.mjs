@@ -34,7 +34,7 @@ const experiments = {
     budget: comparisonBudget,
   },
 };
-const engineVersion = '0.3.0';
+const engineVersion = '0.4.0';
 const invalidCases = [
   ['bad Markdown section', 'scenarios/cancel-order.md', '## Objective', '## Summary'],
   ['malformed ID', 'personas/novice-shopper.md', 'id: novice-shopper', 'id: Novice_Shopper'],
