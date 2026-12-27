@@ -1,0 +1,16 @@
+version: 1
+scenario_id: find-return-policy
+checks:
+  - id: return-window-found
+    expected: The page reached from the returns link is labeled as return or returns policy and visibly states that unused items may be returned within 30 days.
+  - id: cart-remains-empty
+    expected: The cart indicator shows zero items after the policy lookup.
+failure:
+  - After the homepage loads, the returns link is missing, leads to a page without the 30-day unused-item return window, or leads only to shipping information.
+  - The cart indicator shows any items during the task.
+blocked:
+  - The prepared guest session cannot open the homepage without signing in.
+  - The starting homepage or cart indicator is unavailable, or the starting cart is not empty.
+evidence:
+  - Capture the homepage links and cart count before interaction, then the destination label and any visible return window or shipping information.
+  - Capture the cart count after the lookup, and capture any visible blocker if the run cannot start.

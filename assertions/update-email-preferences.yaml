@@ -1,0 +1,16 @@
+version: 1
+scenario_id: update-email-preferences
+checks:
+  - id: marketing-emails-off
+    expected: After saving and again after reloading, the email preferences page shows marketing emails turned off.
+  - id: order-updates-on
+    expected: After saving and reloading the email preferences page, order updates remain turned on.
+failure:
+  - After a meaningful start, marketing emails remain on when the session ends.
+  - Order updates are turned off or their preference changes from the initial enabled state.
+blocked:
+  - The prepared test shopper session cannot open the email preferences page.
+  - The email preferences page does not show both marketing emails and order updates enabled at the start.
+evidence:
+  - Capture the initial email preferences page showing both preferences enabled, then capture the page after saving with both preference states visible.
+  - Capture both actual preference states on the reloaded page, or capture the visible blocker or missing starting prerequisite.
