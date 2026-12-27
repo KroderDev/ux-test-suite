@@ -14,7 +14,19 @@ The [order cancellation example](scenarios/cancel-order.md) asks a customer to c
 | `experiments/` | Scenario and persona selections, model slots, repetitions, and per-run budgets |
 | `skills/` | Installable guidance for agents that author suite inputs |
 
-The document format is a draft. The example specifies the fixture state a test environment must provide. The engine must supply the browser session, fixture setup, model configuration, and reporting.
+The [v1 format](skills/author-ux-scenarios/references/suite-format.md) remains a draft pending conformance verification with the engine.
+
+## Run the order cancellation example
+
+| Role | Materials and responsibilities |
+| --- | --- |
+| Tester | Receives the [assigned scenario](scenarios/cancel-order.md), one persona ([novice](personas/novice-shopper.md), [experienced](personas/experienced-shopper.md), or [exploratory](personas/exploratory-shopper.md)), and an isolated browser session starting on order history as the signed-in test customer. Gets no assertion file, evidence checklist, other runs, or application source. |
+| Evaluator | Receives the [matching assertions](assertions/cancel-order.yaml) and evidence from that run. Final captures should show both order IDs and statuses: UX-1042 canceled and UX-1043 still Pending. If only UX-1042 is visible, the second check is unverified and the run cannot pass. |
+| Coordinator | Uses the [experiment](experiments/order-cancellation.yaml) and suite revision to resolve inputs and plan sessions. Maps `baseline` and `comparison` to the configured models for the study outside the suite files and arranges fixture setup and evidence collection through the engine. Receives the run reports for comparison. |
+
+The test environment must provide two synthetic, cancellable orders with similar item descriptions (UX-1042 and UX-1043), both Pending. Provision a fresh copy of both orders for the isolated test account and start a fresh signed-in browser session for every run, so no cancellation carries over, even in parallel. Plan **12 runs**: 1 scenario × 3 personas × 2 model slots × 2 repetitions, each with its own limit of 20 steps and 180 seconds.
+
+A missing starting order or an unexpected sign-in screen blocks the run; capture the screen or record the missing fixture. If the order UI loaded with the expected starting state but the target is still uncanceled at the end, or the wrong order changed status, the observed outcome is a failure. A runner crash is an infrastructure fault and is reported separately.
 
 ## Use the authoring skill
 
