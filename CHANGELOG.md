@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/KroderDev/ux-test-suite/compare/v0.1.0...v0.2.0) (2026-12-27)
+
+
+### Features
+
+* add goal-oriented and cautious shopper profiles ([#17](https://github.com/KroderDev/ux-test-suite/issues/17)) ([5e33d79](https://github.com/KroderDev/ux-test-suite/commit/5e33d793f088c4179c81635c329c4f6143e43c08))
+
 ## 0.1.0 (2026-12-27)
 
 
