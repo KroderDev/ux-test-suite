@@ -128,22 +128,22 @@ function quantityValues([initial, error, saved, reload]) {
   return ['range-error', 'navy-2', saved === intact && reload === intact ? 'sand-1' : 'sand-absent'];
 }
 
-export function score(layout, keyboard, shop) {
+export function observations(layout, keyboard, shop) {
   check(layout.version === 1 && layout.fixtureRevision === plan.layout && Array.isArray(layout.measurements));
   check(keyboard.version === 1 && keyboard.fixture_revision === plan.keyboard && Array.isArray(keyboard.cases));
   check(shop.version === 1 && shop.kind === 'scripted-controls' && shop.suite_revision === plan.shop && Array.isArray(shop.cases));
   const measured = new Map();
-  function record(subject, variant, values) {
+  function record(subject, variant, values, source) {
     const key = `${subject}/${variant}`;
     check(typeof variant === 'string' && variant !== 'rules' && Object.hasOwn(plan.subjects[subject], variant));
     check(!measured.has(key));
-    measured.set(key, values);
+    measured.set(key, { values, source });
   }
   for (const row of layout.measurements) {
-    record(`layout/${size(row.after.viewport)}`, row.condition, layoutValues(row));
+    record(`layout/${size(row.after.viewport)}`, row.condition, layoutValues(row), row);
   }
   for (const row of keyboard.cases) {
-    record(`keyboard/${size(row.viewport)}`, row.variant, keyboardValues(row));
+    record(`keyboard/${size(row.viewport)}`, row.variant, keyboardValues(row), row);
   }
   const variants = new Set(), runs = new Set();
   for (const row of shop.cases) {
@@ -153,9 +153,14 @@ export function score(layout, keyboard, shop) {
     variants.add(row.variant);
     runs.add(run_id);
     const states = shopStates(row);
-    if (scenario_id === 'cancel-order') record(scenario_id, row.variant, orderValues(states));
-    if (scenario_id === 'recover-cart-quantity') record(scenario_id, row.variant, quantityValues(states));
+    if (scenario_id === 'cancel-order') record(scenario_id, row.variant, orderValues(states), states);
+    if (scenario_id === 'recover-cart-quantity') record(scenario_id, row.variant, quantityValues(states), states);
   }
+  return measured;
+}
+
+export function score(layout, keyboard, shop) {
+  const measured = observations(layout, keyboard, shop);
   const hits = [], unexpected = [], misses = [], gaps = [];
   let positives = 0, negatives = 0;
   for (const [subject, { rules, ...conditions }] of Object.entries(plan.subjects)) {
@@ -164,7 +169,7 @@ export function score(layout, keyboard, shop) {
       const key = `${subject}/${variant}`;
       rules.forEach((rule, i) => {
         const id = `${key}/${rule}`;
-        const actual = measured.get(key)?.[i];
+        const actual = measured.get(key)?.values[i];
         const defect = expected[i] !== control[i];
         if (defect) positives++;
         if (actual === undefined) return gaps.push(id);
