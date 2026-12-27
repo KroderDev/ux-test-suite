@@ -5,6 +5,7 @@
 - Under **Settings → Actions → General → Workflow permissions**, keep **Read repository contents and packages permissions** as the default. Enable **Allow GitHub Actions to create and approve pull requests** so Release Please can open release PRs. The workflow does not approve or merge them.
 - Under **Settings → General → Pull Requests**, enable squash merging and use the **pull request title and description** for squash commits. Use Conventional Commit-style PR titles: Release Please reads the titles that land in `main` as commit messages.
 - Keep the `documentation`, `ci`, `dependencies`, `skills`, `suite`, and `tests` labels configured. The labeler uses changed-file metadata and reads its configuration from the base commit without checking out PR code. Dependabot groups version updates weekly for GitHub Actions and npm.
+- In the repository Actions policies, allow `pull_request_target` only for `.github/workflows/labeler.yml`. This lets the labeler apply labels to contributions from forks. Keep the workflow metadata-only and review any change to that path before merging.
 
 ## Checks and releases
 
