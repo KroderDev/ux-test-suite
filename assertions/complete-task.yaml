@@ -1,0 +1,17 @@
+version: 1
+scenario_id: complete-task
+checks:
+  - id: target-completed
+    expected: After the task is changed, Pack lunch is visibly completed; it is still visibly completed after the page is reopened.
+  - id: other-task-pending
+    expected: After the task is changed, Water plants is visibly pending; it is still visibly pending after the page is reopened.
+failure:
+  - The visible list shows Pack lunch pending or missing after the attempted change or after reopening.
+  - The visible list shows Water plants completed or missing after the attempted change or after reopening.
+blocked:
+  - The prepared local task list cannot be opened.
+  - The task list does not start with exactly Pack lunch and Water plants, both pending and in that order.
+evidence:
+  - Capture the initial task list with both task names, order, and pending states visible, then capture both states after the attempted change.
+  - After one reload, record the observed list including an empty list or missing task. An unavailable observation leaves the check unverified.
+  - For a blocked start, record the visible blocker or missing prerequisite.

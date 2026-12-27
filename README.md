@@ -8,6 +8,8 @@ The [order cancellation example](scenarios/cancel-order.md) asks a customer to c
 
 The suite also defines [catalog search](scenarios/search-catalog.md), [cart quantity recovery](scenarios/recover-cart-quantity.md), [return policy lookup](scenarios/find-return-policy.md) and [email preferences](scenarios/update-email-preferences.md). The [reference shop fixtures](docs/search-recovery-fixtures.md) describe the starting state and controls for each case. The [compatibility matrix](docs/search-recovery-fixtures.md#compatibility-matrix) records what the engine observed in ten isolated Chromium sessions.
 
+The [task completion case](scenarios/complete-task.md) checks whether a change survives reopening a local copy of TodoMVC. The [fixture guide](docs/todomvc.md) describes the pinned app, reset and evidence requirements.
+
 For other comparisons, the suite also includes [goal-oriented](personas/goal-oriented-shopper.md) and [cautious](personas/cautious-shopper.md) shoppers. The [behavior review](docs/persona-behavior-review.md) explains when to choose each of the five profiles.
 
 Use the [evaluator benchmark](docs/benchmark.md) to check whether known defects are detected without flagging clean controls. It covers visual stability, keyboard access, cancellation of the wrong order and cart quantity recovery. Keep expectations and recordings out of tester sessions.

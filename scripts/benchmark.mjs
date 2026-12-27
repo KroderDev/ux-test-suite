@@ -207,7 +207,7 @@ async function isolation(engine) {
   check(!module.startsWith(realpathSync(join(root, 'benchmark')) + '/'));
   const { loadSuite } = await import(pathToFileURL(module));
   const suite = loadSuite(root);
-  check(suite.caseRevision(suite.list.scenarios) === plan.shop);
+  check(suite.caseRevision(Object.keys(shopCases)) === plan.shop);
   const expected = briefs(suite);
   const copy = mkdtempSync(join(tmpdir(), 'briefs-'));
   try {
