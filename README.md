@@ -6,7 +6,7 @@ A versioned collection of browser-based UX test cases for [agentic-ux](https://g
 
 The [order cancellation example](scenarios/cancel-order.md) asks a customer to cancel a synthetic order. Its [assertions](assertions/cancel-order.yaml) check the final state, and its [experiment](experiments/order-cancellation.yaml) compares three personas across two model slots with two repetitions each.
 
-The suite also defines [catalog search](scenarios/search-catalog.md), [cart quantity recovery](scenarios/recover-cart-quantity.md), [return policy lookup](scenarios/find-return-policy.md) and [email preferences](scenarios/update-email-preferences.md). See the [fixture requirements](docs/search-recovery-fixtures.md) for the starting states, proposed variants, and missing reference-shop support.
+The suite also defines [catalog search](scenarios/search-catalog.md), [cart quantity recovery](scenarios/recover-cart-quantity.md), [return policy lookup](scenarios/find-return-policy.md) and [email preferences](scenarios/update-email-preferences.md). The [reference shop fixtures](docs/search-recovery-fixtures.md) describe the starting state and controls for each case. The [compatibility matrix](docs/search-recovery-fixtures.md#compatibility-matrix) records what the engine observed in ten isolated Chromium sessions.
 
 For other comparisons, the suite also includes [goal-oriented](personas/goal-oriented-shopper.md) and [cautious](personas/cautious-shopper.md) shoppers. The [behavior review](docs/persona-behavior-review.md) explains when to choose each of the five profiles.
 
@@ -18,7 +18,7 @@ For other comparisons, the suite also includes [goal-oriented](personas/goal-ori
 | `experiments/` | Scenario and persona selections, model slots, repetitions, and per-run budgets |
 | `skills/` | Installable guidance for agents that author suite inputs |
 
-The [v1 format](skills/author-ux-scenarios/references/suite-format.md) remains a draft pending conformance verification with the engine.
+The [v1 format](skills/author-ux-scenarios/references/suite-format.md) is a draft. CI verifies this catalog and the cancellation plan against a [pinned engine release](docs/automation.md#engine-conformance).
 
 ## Run the order cancellation example
 
