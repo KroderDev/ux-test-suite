@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0](https://github.com/KroderDev/ux-test-suite/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### Features
+
+* add catalog search and cart quantity recovery scenarios ([#20](https://github.com/KroderDev/ux-test-suite/issues/20)) ([773a479](https://github.com/KroderDev/ux-test-suite/commit/773a479384d451c05a90072f0345fe6d8522b8be))
+* add return policy and email preference scenarios ([#22](https://github.com/KroderDev/ux-test-suite/issues/22)) ([d8d5f2e](https://github.com/KroderDev/ux-test-suite/commit/d8d5f2e459c5cc0306e88c9d83e34b24706c234f))
+* verify five reference scenarios against agentic-ux v0.3.0 ([#23](https://github.com/KroderDev/ux-test-suite/issues/23)) ([bda4d80](https://github.com/KroderDev/ux-test-suite/commit/bda4d80b93bca9212110d49217e25d86ced4bb35))
+
 ## [0.2.0](https://github.com/KroderDev/ux-test-suite/compare/v0.1.0...v0.2.0) (2026-12-27)
 
 
