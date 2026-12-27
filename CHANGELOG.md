@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/KroderDev/ux-test-suite/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* add smoke and single-factor cancellation plans ([#24](https://github.com/KroderDev/ux-test-suite/issues/24)) ([c5229b5](https://github.com/KroderDev/ux-test-suite/commit/c5229b5bfede493ce4d08f9722cb03fec18757a0))
+* benchmark paired browser controls against agentic-ux v0.4.0 ([#26](https://github.com/KroderDev/ux-test-suite/issues/26)) ([52efdc8](https://github.com/KroderDev/ux-test-suite/commit/52efdc8c3d7dad6ff34309955da65b1b8fb3b411))
+
 ## [0.3.0](https://github.com/KroderDev/ux-test-suite/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
