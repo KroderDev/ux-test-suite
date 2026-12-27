@@ -1,0 +1,12 @@
+version: 1
+id: reading-list-smoke
+scenario_ids:
+  - file-saved-article
+persona_ids:
+  - occasional-reader
+models:
+  - baseline
+repetitions: 1
+budget:
+  max_steps: 10
+  timeout_seconds: 90

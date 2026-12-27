@@ -1,0 +1,14 @@
+version: 1
+scenario_id: file-saved-article
+checks:
+  - id: target-moved
+    expected: After a fresh page load, Paper Comets appears on Weekend and no longer appears in the unsorted list.
+  - id: neighbor-preserved
+    expected: After a fresh page load, Quiet Kites remains in the unsorted list and does not appear on Weekend.
+failure:
+  - After a valid start, the target is missing from Weekend, still present in the unsorted list, or the neighboring article has moved or disappeared.
+blocked:
+  - Saved articles cannot be opened as the assigned synthetic member, or one of the two seeded articles or the empty Weekend shelf is missing at the start.
+evidence:
+  - Capture the two seeded titles in the unsorted list and the empty Weekend shelf before editing.
+  - Capture the unsorted list and Weekend shelf after a fresh page load with article titles visible.
