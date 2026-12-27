@@ -14,6 +14,8 @@ The [task completion case](scenarios/complete-task.md) checks whether a change s
 
 Try the [reading-list demo](docs/local-app.md) to check a separately served application on your own machine. Its two controls exercise the same interaction with a working and a deliberately missing heading update.
 
+Use the [book finder](docs/book-finder.md) with an engine that supports version 2 journeys to enter a title, navigate by keyboard, scroll and open a second page. Compare a missing result with a change that affects only the narrow layout.
+
 For other comparisons, the suite also includes [goal-oriented](personas/goal-oriented-shopper.md) and [cautious](personas/cautious-shopper.md) shoppers. The [behavior review](docs/persona-behavior-review.md) explains when to choose each of the five profiles.
 
 Use the [evaluator benchmark](docs/benchmark.md) to check whether known defects are detected without flagging clean controls. It covers visual stability, keyboard access, cancellation of the wrong order and cart quantity recovery. Keep expectations and recordings out of tester sessions.
