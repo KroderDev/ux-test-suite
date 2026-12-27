@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "path": "/broken",
+  "before": {
+    "role": "heading",
+    "name": "Reading list"
+  },
+  "activate": {
+    "role": "button",
+    "name": "Save for later"
+  },
+  "after": {
+    "role": "heading",
+    "name": "Saved for later"
+  }
+}

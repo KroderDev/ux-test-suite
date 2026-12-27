@@ -10,6 +10,8 @@ The suite also defines [catalog search](scenarios/search-catalog.md), [cart quan
 
 The [task completion case](scenarios/complete-task.md) checks whether a change survives reopening a local copy of TodoMVC. The [fixture guide](docs/todomvc.md) describes the pinned app, reset and evidence requirements.
 
+Try the [reading-list demo](docs/local-app.md) to check a separately served application on your own machine. Its two controls exercise the same interaction with a working and a deliberately missing heading update.
+
 For other comparisons, the suite also includes [goal-oriented](personas/goal-oriented-shopper.md) and [cautious](personas/cautious-shopper.md) shoppers. The [behavior review](docs/persona-behavior-review.md) explains when to choose each of the five profiles.
 
 Use the [evaluator benchmark](docs/benchmark.md) to check whether known defects are detected without flagging clean controls. It covers visual stability, keyboard access, cancellation of the wrong order and cart quantity recovery. Keep expectations and recordings out of tester sessions.
