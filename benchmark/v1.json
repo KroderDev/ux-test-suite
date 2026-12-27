@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "engine": "0.4.0",
+  "commit": "06d0e0fa2825a7c104b0540aa0ad215d00b34d90",
+  "browser": "playwright-chromium-headless",
+  "layout": "657bc44b99792b924b1d34fcfbe2c44cd0f3aac3d52cd7164752dab45a02838d",
+  "keyboard": "keyboard-fixtures-v1",
+  "shop": "bfd842ee6caa9653eec5e8acce4c297e9d3710d5b3fdea0dfe7c1c9cc589d0b8",
+  "subjects": {
+    "layout/390x720": {
+      "rules": ["horizontal-overflow", "unexpected-shift"],
+      "clean": ["contained", "stable"],
+      "delayed-content": ["overflow", "shift"]
+    },
+    "layout/1280x720": {
+      "rules": ["horizontal-overflow", "unexpected-shift"],
+      "clean": ["contained", "stable"],
+      "delayed-content": ["contained", "shift"]
+    },
+    "keyboard/390x720": {
+      "rules": ["target/control-name", "quantity/control-name", "target/keyboard-target"],
+      "clean": ["name-present", "name-present", "activated"],
+      "defect": ["name-present", "name-empty", "focus-barrier"]
+    },
+    "keyboard/1280x720": {
+      "rules": ["target/control-name", "quantity/control-name", "target/keyboard-target"],
+      "clean": ["name-present", "name-present", "activated"],
+      "defect": ["name-present", "name-empty", "focus-barrier"]
+    },
+    "cancel-order": {
+      "rules": ["target-order-canceled", "other-order-unchanged"],
+      "correct": ["cancelled", "pending"],
+      "wrong-order": ["pending", "cancelled"]
+    },
+    "recover-cart-quantity": {
+      "rules": ["invalid-quantity-rejected", "corrected-quantity-saved", "other-line-unchanged"],
+      "quantity-clean": ["range-error", "navy-2", "sand-1"],
+      "quantity-drops-other-line": ["range-error", "navy-2", "sand-absent"]
+    }
+  }
+}

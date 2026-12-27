@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: KroderDev/agentic-ux
-          ref: '17410054bd554619e59a49a57b27129a1e688098'
+          ref: '06d0e0fa2825a7c104b0540aa0ad215d00b34d90'
           path: agentic-ux
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -62,3 +62,7 @@ jobs:
         run: >-
           sudo -n unshare --net --setuid "$(id -u)" --setgid "$(id -g)" --
           "$(command -v node)" suite/scripts/conformance.mjs agentic-ux
+      - name: Check benchmark isolation offline
+        run: >-
+          sudo -n unshare --net --setuid "$(id -u)" --setgid "$(id -g)" --
+          "$(command -v node)" suite/scripts/benchmark.mjs --isolation agentic-ux
