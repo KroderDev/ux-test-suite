@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/KroderDev/ux-test-suite/compare/v0.6.0...v0.7.0) (2026-12-27)
+
+
+### Features
+
+* add a loopback reading list with paired app checks ([#37](https://github.com/KroderDev/ux-test-suite/issues/37)) ([1f82cb2](https://github.com/KroderDev/ux-test-suite/commit/1f82cb230b74d9143bb851491457ac0d323399e2))
+* verify the installed CLI with a reproducible quickstart ([#39](https://github.com/KroderDev/ux-test-suite/issues/39)) ([cd150e7](https://github.com/KroderDev/ux-test-suite/commit/cd150e703a061b009c05fb89ef9d3ad1625e89cf))
+
 ## [0.6.0](https://github.com/KroderDev/ux-test-suite/compare/v0.5.0...v0.6.0) (2026-12-27)
 
 
