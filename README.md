@@ -37,13 +37,9 @@ A missing starting order or an unexpected sign-in screen blocks the run; capture
 
 ## Use the authoring skill
 
-Install [`author-ux-scenarios`](skills/author-ux-scenarios/SKILL.md) in the project where you want your coding agent to draft UX cases.
+Use the [reviewed installation guide](docs/authoring-install.md) to copy just the [`author-ux-scenarios`](skills/author-ux-scenarios/SKILL.md) text package into a project from an exact source revision. It includes the draft v1 templates and a [redacted worked example with a fixture checklist](skills/author-ux-scenarios/examples/reading-list/README.md). No existing suite or engine is needed to start drafting.
 
-```sh
-npx skills add KroderDev/ux-test-suite --skill author-ux-scenarios
-```
-
-Try asking your agent to “Draft a UX scenario for a first-time customer canceling a test order. Include evaluator assertions and use the existing persona profiles.”
+Try asking your authoring agent to “Use `author-ux-scenarios` to draft a UX scenario in this empty project. Follow the bundled example and keep assertions separate for the evaluator.”
 
 See the [keyboard and viewport study protocol](docs/device-conditions.md) to compare session conditions while reusing an existing case and persona.
 

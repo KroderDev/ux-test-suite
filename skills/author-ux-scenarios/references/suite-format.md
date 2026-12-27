@@ -1,6 +1,6 @@
 # Draft suite format v1
 
-This format is draft pending conformance verification with the engine. Paths below are relative to the target suite root, not the skill installation. Create the directories as needed and replace the sample IDs and prose in the templates before use.
+The [worked example](../examples/reading-list/README.md) follows this draft and has been validated with agentic-ux v0.4.0. Paths below are relative to the target suite root, not the skill installation. Create the directories as needed and replace the sample IDs and prose in the templates before use.
 
 ## Common rules
 
@@ -11,7 +11,7 @@ This format is draft pending conformance verification with the engine. Paths bel
 
 ## Scenario
 
-Save as `scenarios/<id>.md`. Give the assigned scenario and persona, plus the prepared browser session and starting context, to the tester. Keep evaluator assertions, other runs, and application source out of that session.
+Save as `scenarios/<id>.md`. Give the tester a prepared browser and only its assigned brief: objective, starting point and persona. Put essential user-facing limits in that brief. Keep the full documents, evaluator assertions, other runs and application source out of that session.
 
 ```md
 ---

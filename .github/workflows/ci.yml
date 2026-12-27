@@ -66,3 +66,7 @@ jobs:
         run: >-
           sudo -n unshare --net --setuid "$(id -u)" --setgid "$(id -g)" --
           "$(command -v node)" suite/scripts/benchmark.mjs --isolation agentic-ux
+      - name: Check standalone authoring offline
+        run: >-
+          sudo -n unshare --net --setuid "$(id -u)" --setgid "$(id -g)" --
+          "$(command -v node)" suite/scripts/authoring-install.mjs agentic-ux
