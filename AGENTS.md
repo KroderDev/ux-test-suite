@@ -8,7 +8,7 @@ Maintain a UX test suite that the [agentic-ux](https://github.com/KroderDev/agen
 
 | Path | Contents |
 | --- | --- |
-| `personas/*.md` | Experience, expectations, and behavior for novice, expert, and exploratory personas. |
+| `personas/*.md` | Experience, expectations, and behavior for shopper personas; see the [behavior review](docs/persona-behavior-review.md) for distinctions. |
 | `scenarios/*.md` | Stable ID, objective, preconditions, starting point, and constraints. |
 | `assertions/*.yaml` | Observable criteria for success, failure, or blocking, and the evidence the evaluator needs. |
 | `experiments/*.yaml` | Scenarios, personas, models, repetitions, and run budget. |

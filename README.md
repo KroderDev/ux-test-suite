@@ -6,6 +6,8 @@ A versioned collection of browser-based UX test cases for [agentic-ux](https://g
 
 The [order cancellation example](scenarios/cancel-order.md) asks a customer to cancel a synthetic order. Its [assertions](assertions/cancel-order.yaml) check the final state, and its [experiment](experiments/order-cancellation.yaml) compares three personas across two model slots with two repetitions each.
 
+For other comparisons, the suite also includes [goal-oriented](personas/goal-oriented-shopper.md) and [cautious](personas/cautious-shopper.md) shoppers. The [behavior review](docs/persona-behavior-review.md) explains when to choose each of the five profiles.
+
 | Path | Contents |
 | --- | --- |
 | `personas/` | User knowledge, expectations, and behavior |
@@ -20,7 +22,7 @@ The [v1 format](skills/author-ux-scenarios/references/suite-format.md) remains a
 
 | Role | Materials and responsibilities |
 | --- | --- |
-| Tester | Receives the [assigned scenario](scenarios/cancel-order.md), one persona ([novice](personas/novice-shopper.md), [experienced](personas/experienced-shopper.md), or [exploratory](personas/exploratory-shopper.md)), and an isolated browser session starting on order history as the signed-in test customer. Gets no assertion file, evidence checklist, other runs, or application source. |
+| Tester | Receives the [assigned scenario](scenarios/cancel-order.md), one of the three personas selected by its existing experiment ([novice](personas/novice-shopper.md), [experienced](personas/experienced-shopper.md), or [exploratory](personas/exploratory-shopper.md)), and an isolated browser session starting on order history as the signed-in test customer. Gets no assertion file, evidence checklist, other runs, or application source. |
 | Evaluator | Receives the [matching assertions](assertions/cancel-order.yaml) and evidence from that run. Final captures should show both order IDs and statuses: UX-1042 canceled and UX-1043 still Pending. If only UX-1042 is visible, the second check is unverified and the run cannot pass. |
 | Coordinator | Uses the [experiment](experiments/order-cancellation.yaml) and suite revision to resolve inputs and plan sessions. Maps `baseline` and `comparison` to the configured models for the study outside the suite files and arranges fixture setup and evidence collection through the engine. Receives the run reports for comparison. |
 
