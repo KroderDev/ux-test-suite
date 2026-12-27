@@ -1,6 +1,7 @@
-import { createHash, randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { check, choices, digest, read, templates, write } from './review-files.mjs';
 import { observations, score } from './benchmark.mjs';
 
 const plan = JSON.parse(readFileSync(new URL('../benchmark/v1.json', import.meta.url)));
@@ -16,25 +17,6 @@ const rules = {
   'corrected-quantity-saved': 'Edited line before edit, after correction and after reload',
   'other-line-unchanged': 'Other line before edit, after correction and after reload'
 };
-
-function check(valid) {
-  if (!valid) throw Error();
-}
-
-function read(path) {
-  const file = lstatSync(path);
-  check(file.isFile() && file.size <= 1024 * 1024 && realpathSync(path) === resolve(path));
-  return new TextDecoder('utf8', { fatal: true }).decode(readFileSync(path));
-}
-
-function write(path, text) {
-  check(realpathSync(dirname(path)) === resolve(dirname(path)));
-  writeFileSync(path, text, { flag: 'wx', mode: 0o600 });
-}
-
-function digest(value) {
-  return createHash('sha256').update(JSON.stringify(value)).digest('hex');
-}
 
 function quantities(states, line) {
   function count(state) {
@@ -96,31 +78,7 @@ function build(number, dir, ids) {
 
 function prepare(number, dir, review) {
   const { key, packet } = build(number, dir);
-  check(realpathSync(dirname(review)) === resolve(dirname(review)));
-  mkdirSync(review, { mode: 0o700 });
-  write(join(review, 'key.json'), JSON.stringify(key));
-  write(join(review, 'packet.json'), JSON.stringify(packet, null, 2));
-  for (const side of ['left', 'right']) {
-    const token = digest([key, packet, side]);
-    const rows = packet.map(({ id }) => JSON.stringify([id, null]));
-    write(join(review, `${side}.json`), `["${token}",[\n  ${rows.join(',\n  ')}\n]]\n`);
-  }
-}
-
-function choices(path, side, key, packet) {
-  const response = JSON.parse(read(path));
-  check(Array.isArray(response) && response.length === 2 && response[0] === digest([key, packet, side]));
-  const rows = response[1];
-  check(Array.isArray(rows) && rows.length <= packet.length);
-  const result = new Map();
-  for (const row of rows) {
-    check(Array.isArray(row) && row.length === 2);
-    const [id, choice] = row;
-    check(!result.has(id) && packet.some(item => item.id === id));
-    check([null, 'problem', 'clean', 'insufficient'].includes(choice));
-    result.set(id, choice);
-  }
-  return result;
+  templates(review, key, packet);
 }
 
 function combine(dir, review, left, right, out) {
@@ -129,8 +87,9 @@ function combine(dir, review, left, right, out) {
   const { key, packet, reports } = build(String(batch), dir, mapping.map(row => row[0]));
   check(frozen === JSON.stringify(key));
   check(read(join(review, 'packet.json')) === JSON.stringify(packet, null, 2));
-  const a = choices(left, 'left', key, packet);
-  const b = choices(right, 'right', key, packet);
+  const allowed = ['problem', 'clean', 'insufficient'];
+  const a = choices(left, 'left', key, packet, allowed);
+  const b = choices(right, 'right', key, packet, allowed);
   const reviews = [];
   for (const [id, slot] of mapping) {
     if (a.get(id) && b.get(id)) reviews.push([slot, a.get(id), b.get(id)]);

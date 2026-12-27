@@ -20,6 +20,8 @@ Use the [evaluator benchmark](docs/benchmark.md) to check whether known defects 
 
 For an independent check, [prepare blinded review packets](docs/review.md) from the same recordings and combine two reviewers' initial responses for offline calibration.
 
+For cancellation experiments, [review the order observations independently](docs/stop-review.md) before comparing the two reviewers' decisions with either the evaluator outcome or the tester's reason for stopping.
+
 | Path | Contents |
 | --- | --- |
 | `personas/` | User knowledge, expectations, and behavior |
