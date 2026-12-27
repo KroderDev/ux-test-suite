@@ -40,6 +40,8 @@ npx skills add KroderDev/ux-test-suite --skill author-ux-scenarios
 
 Try asking your agent to “Draft a UX scenario for a first-time customer canceling a test order. Include evaluator assertions and use the existing persona profiles.”
 
+See the [keyboard and viewport study protocol](docs/device-conditions.md) to compare session conditions while reusing an existing case and persona.
+
 ## Contribute
 
 Use the [draft format reference](skills/author-ux-scenarios/references/suite-format.md) to propose a scenario and its assertions. Add a persona or experiment when it introduces a perspective or comparison the suite does not yet cover. For feedback on the format, open an issue with a user flow and the information that was hard to express.
