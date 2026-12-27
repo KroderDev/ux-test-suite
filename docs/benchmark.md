@@ -68,6 +68,8 @@ Precision was 10/10, recall 10/10, false positives 0/20 and evidence coverage 30
 
 ## Blinded disagreement protocol
 
+Follow the [offline review guide](review.md) to generate the packets, distribute the rubric and join locked responses for calibration.
+
 Before scoring, a custodian assigns random opaque IDs to all 30 slots and privately freezes the mapping and shuffled order. Give two independent reviewers identical packets containing only the rule, required observation window and allowlisted measurements or an empty window. Remove variants, expected answers, verdicts, findings, scores, original ordering and run identifiers. Keep the mapping for local replay only.
 
 Each reviewer independently locks one choice per ID: problem, clean or insufficient, using the observable rules above. Count unequal choices (including insufficient versus either other choice) divided by all paired choices; report paired coverage over 30 and leave disagreement undefined without pairs. Preserve both initial decisions. Recheck differences together against the same window before revealing the key; record unresolved decisions as insufficient for review, never silently change automated scores. Publish only aggregate counts. No reviewer results are assumed.

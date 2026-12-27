@@ -14,6 +14,8 @@ For other comparisons, the suite also includes [goal-oriented](personas/goal-ori
 
 Use the [evaluator benchmark](docs/benchmark.md) to check whether known defects are detected without flagging clean controls. It covers visual stability, keyboard access, cancellation of the wrong order and cart quantity recovery. Keep expectations and recordings out of tester sessions.
 
+For an independent check, [prepare blinded review packets](docs/review.md) from the same recordings and combine two reviewers' initial responses for offline calibration.
+
 | Path | Contents |
 | --- | --- |
 | `personas/` | User knowledge, expectations, and behavior |
