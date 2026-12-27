@@ -4,6 +4,8 @@ A versioned collection of browser-based UX test cases for [agentic-ux](https://g
 
 ## Start here
 
+Follow the [installed CLI quickstart](docs/quickstart.md) to verify the release archive, plan all four cancellation experiments and run a mock session and the local reading-list checks in Chromium.
+
 The [order cancellation example](scenarios/cancel-order.md) asks a customer to cancel a synthetic order. Its [assertions](assertions/cancel-order.yaml) check the final state, and its [experiment](experiments/order-cancellation.yaml) compares three personas across two model slots with two repetitions each. See the [cancellation experiment plans](docs/cancellation-experiments.md) for a one-run smoke check and separate persona and model comparisons.
 
 The suite also defines [catalog search](scenarios/search-catalog.md), [cart quantity recovery](scenarios/recover-cart-quantity.md), [return policy lookup](scenarios/find-return-policy.md) and [email preferences](scenarios/update-email-preferences.md). The [reference shop fixtures](docs/search-recovery-fixtures.md) describe the starting state and controls for each case. The [compatibility matrix](docs/search-recovery-fixtures.md#compatibility-matrix) records what the engine observed in ten isolated Chromium sessions.

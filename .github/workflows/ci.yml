@@ -70,3 +70,39 @@ jobs:
         run: >-
           sudo -n unshare --net --setuid "$(id -u)" --setgid "$(id -g)" --
           "$(command -v node)" suite/scripts/authoring-install.mjs agentic-ux
+
+  quickstart:
+    name: Verify installed CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify release assets in an empty project
+        env:
+          ARCHIVE_SHA256: '421bb410152a463f897a5df2badf822b00938cacb1e61c2002e20840e8bf8346'
+        run: |
+          mkdir "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          release=https://github.com/KroderDev/agentic-ux/releases/download/v0.7.0
+          archive=agentic-ux-0.7.0.tgz
+          for file in "$archive" SHA256SUMS; do
+            curl --proto '=https' --fail --location --silent --show-error --max-time 60 --output "$file" "$release/$file"
+          done
+          printf '%s  %s\n' "$ARCHIVE_SHA256" "$archive" > expected.sha256
+          cmp expected.sha256 SHA256SUMS
+          sha256sum --check --strict expected.sha256
+      - name: Install CLI and matching Chromium
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          npm init -y
+          npm install --ignore-scripts --no-audit --no-fund ./agentic-ux-0.7.0.tgz
+          ./node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - name: Exercise plans, mock evidence and loopback checks
+        working-directory: ${{ runner.temp }}/consumer
+        run: node "$GITHUB_WORKSPACE/scripts/quickstart.mjs" "$PWD/node_modules/.bin/agentic-ux"

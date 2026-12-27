@@ -36,6 +36,12 @@ Run the last three commands offline after setup. Conformance calls `node <engine
 
 To upgrade, resolve the published engine release tag to its full source commit and review the changes to its lockfile, schemas, and CLI contract. Update the CI `ref` and matching engine pins for the [benchmark](benchmark.md) and [authoring exercise](authoring-install.md), and update the expected schema inventory and hashes if they changed. Compute the hashes from the reviewed checkout (for example, `sha256sum schemas/v1/*.schema.json` from its root); do not replace a mismatched pin without review. If the contract changed, follow [ADR 0002](adr/0002-evolve-suite-contract-compatibly.md). Run the local checks and full offline conformance against the new source commit before merging. See [ADR 0004](adr/0004-pin-engine-conformance.md) for the decision.
 
+## Installed CLI
+
+The [quickstart](quickstart.md) job checks the v0.7.0 consumer interface independently of source conformance. Its read-only runner downloads the release archive and checksum manifest from GitHub, verifies the archive against both the reviewed digest in CI and the manifest, then installs it with lifecycle scripts disabled in an empty project. The matching Playwright binary installs Chromium. The exercise uses synthetic inputs and loopback servers. It needs no model credentials and uploads no reports.
+
+To upgrade, verify the release tag against its source commit, review the package inventory and production dependencies, and reproduce the archive from the tagged checkout. Check its SHA-256 independently before replacing the version and digest in CI. Update the [exercise](../scripts/quickstart.mjs), tests, instructions and compatibility record together. Changes to this pin do not implicitly upgrade the source conformance pin.
+
 ## Action pins
 
 | Action | Version | Commit |
