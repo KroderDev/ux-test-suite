@@ -51,4 +51,6 @@ node scripts/validate.mjs
 node --test
 ```
 
+See [engine conformance](docs/automation.md#engine-conformance) to verify the catalog and order-cancellation plan against the pinned engine source checkout.
+
 See [ADR 0001](docs/adr/0001-separate-suite-and-authoring-skill.md) for the boundary between the suite, skill, and engine.
