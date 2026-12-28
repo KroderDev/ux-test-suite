@@ -43,11 +43,11 @@ test('rejects a different version before validation and removes its private work
     const { dirname } = require('node:path');
     if (process.argv[2] !== '--version' || dirname(process.cwd()) !== dirname(dirname(__filename)) + '/tmp' ||
         (statSync(process.cwd()).mode & 0o777) !== 0o700) process.exit(2);
-    console.log('0.4.0');
+    console.log('0.7.0');
   `);
   const { status, stderr } = quickstart([binary], env);
   assert.equal(status, 1);
-  assert.match(stderr, /expected agentic-ux version 0\.7\.0/i);
+  assert.match(stderr, /expected agentic-ux version 0\.8\.0/i);
   assert.deepEqual(readdirSync(tmp), []);
 });
 
@@ -56,7 +56,7 @@ test('rejects a plan with an incorrect budget without printing child output', (t
   const { binary, tmp, env } = fixture(t, `
     const { realpathSync } = require('node:fs');
     const [command, suite, experiment] = process.argv.slice(2);
-    if (command === '--version') console.log('0.7.0');
+    if (command === '--version') console.log('0.8.0');
     else if (suite !== realpathSync(${JSON.stringify(suite)}) || process.env.QUICKSTART_TEST_SECRET) process.exit(2);
     else if (command === 'validate') console.log('{"valid":true}');
     else if (command === 'plan') {
@@ -84,6 +84,8 @@ function replayFixture(t, behavior) {
     const { execFileSync } = require('node:child_process');
     const { dirname, isAbsolute, join } = require('node:path');
     const [command, suite, experiment, provider, destination] = process.argv.slice(2);
+    const behavior = ${JSON.stringify(behavior) ?? 'undefined'};
+    const bookJourney = ${JSON.stringify(fileURLToPath(new URL('../examples/book-finder/journey.json', import.meta.url)))};
     const smoke = 'order-cancellation-smoke';
     const novice = 'novice-shopper';
     const experienced = 'experienced-shopper';
@@ -103,7 +105,61 @@ function replayFixture(t, behavior) {
     };
     const print = result => console.log(JSON.stringify(result));
     const write = (path, data) => writeFileSync(path, JSON.stringify(data));
-    if (command === '--version') console.log('0.7.0');
+    async function bookVariant(origin) {
+      const { hostname, port } = new URL(origin);
+      if (hostname !== '127.0.0.1' || !port) throw Error();
+      const index = await fetch(origin);
+      if (!index.ok || !(await index.text()).includes('<h1 id="catalog-heading">Book finder</h1>')) throw Error();
+      const details = await fetch(origin + '/details');
+      if (!details.ok) throw Error();
+      const html = await details.text();
+      if (html.includes('<h1>Book details unavailable</h1>')) return 'broken';
+      if (!html.includes('<h1>Maps for a Paper Moon</h1>')) throw Error();
+      return html.includes('background: #67406e') ? 'restyled' : 'working';
+    }
+    const record = (name, info) => appendFileSync(join(dirname(__filename), name), JSON.stringify(info) + '\\n');
+    async function bookApp(origin) {
+      if (process.argv.length !== 5) throw Error();
+      const variant = await bookVariant(origin);
+      record('journey-calls', { variant, origin });
+      const broken = variant === 'broken';
+      const unverified = broken && behavior === 'journey unverified';
+      const result = {
+        version: 2, outcome: unverified ? 'unverified' : broken ? 'failure' : 'pass',
+        evidence: { before: true, completed_steps: behavior === 'journey incomplete' ? 4 : 5,
+          afterChecked: !unverified, after: !broken },
+      };
+      if (behavior === 'journey extra field') result.evidence.private_data = 'private-evidence';
+      print(result);
+      process.exitCode = Number(broken);
+    }
+    async function bookVisual(baseline, candidate, journey) {
+      if (process.argv.length !== 6 || journey !== bookJourney || baseline === candidate ||
+          await bookVariant(baseline) !== 'working') throw Error();
+      const variant = await bookVariant(candidate);
+      record('visual-calls', { variant, baseline, candidate });
+      const status = variant === 'broken' ? 'unavailable' : variant === 'restyled' ? 'changed' : 'identical';
+      const unavailable = status === 'unavailable';
+      const result = { version: 1, views: [
+        { width: 390, height: 720, status, changed_pixels: unavailable ? null : status === 'changed' ? 42 : 0 },
+        { width: 1280, height: 720, status: unavailable ? 'unavailable' : 'identical', changed_pixels: unavailable ? null : 0 },
+      ] };
+      if (variant === 'restyled') {
+        switch (behavior) {
+          case 'visual order': result.views.reverse(); break;
+          case 'visual overflow': result.views[0].changed_pixels = 280801; break;
+          case 'visual fractional': result.views[0].changed_pixels = 1.5; break;
+          case 'visual zero change': result.views[0].changed_pixels = 0; break;
+          case 'visual wide change': result.views[1].status = 'changed'; result.views[1].changed_pixels = 42; break;
+          case 'visual extra field': result.views[0].private_data = 'private-evidence'; break;
+          case 'visual extra output': print({ private_data: 'private-evidence' }); break;
+        }
+      }
+      if (unavailable && behavior === 'visual unavailable pixels') result.views[1].changed_pixels = 0;
+      print(result);
+      process.exitCode = variant === 'broken' ? (behavior === 'visual exit' ? 1 : 3) : Number(variant === 'restyled');
+    }
+    if (command === '--version') console.log('0.8.0');
     else if (command === 'validate') print({ valid: ${behavior !== 'invalid suite'} });
     else if (command === 'plan') print({ version: 1, experiment_id: experiment, suite_revision: revision, runs: plan(experiment) });
     else if (command === 'run') {
@@ -149,6 +205,28 @@ function replayFixture(t, behavior) {
           symlinkSync('other', report);
           break;
       }
+    } else if (command === 'diagnose') {
+      if (process.argv.length !== 6 || !isAbsolute(suite) || experiment !== smoke ||
+          provider !== join(process.cwd(), 'smoke', 'batch') || !existsSync(join(provider, 'run-1', 'run.json'))) process.exit(2);
+      const diagnosis = {
+        version: 1, experiment_id: smoke, suite_revision: revision,
+        summary: { planned: 1, pass: 1, pass_after_reload: 1, absent: 0, failure: 0 },
+        slots: [{ stop: 'finish', outcome: 'pass', initial: 'neither', steps: [
+          { action: 'cancel-target', state: 'target-only' }, { action: 'reload', state: 'target-only' },
+        ] }],
+      };
+      switch (${JSON.stringify(behavior) ?? 'undefined'}) {
+        case 'diagnosis identity': diagnosis.suite_revision = 'a'.repeat(64); break;
+        case 'diagnosis count': diagnosis.summary.failure = 1; break;
+        case 'diagnosis reload': diagnosis.slots[0].steps.reverse(); break;
+        case 'diagnosis fields': diagnosis.private_id = 'private-diagnosis-id'; break;
+        case 'diagnosis extra output': console.log('private-diagnosis-id'); break;
+      }
+      print(diagnosis);
+    } else if (command === 'app' && experiment === bookJourney) {
+      bookApp(suite).catch(() => { process.exitCode = 2; });
+    } else if (command === 'visual') {
+      bookVisual(suite, experiment, provider).catch(() => { process.exitCode = 2; });
     } else if (command === 'app') {
       const origin = new URL(suite);
       if (origin.hostname !== '127.0.0.1' || !origin.port || !isAbsolute(experiment)) process.exit(2);
@@ -269,11 +347,76 @@ test('rejects an unverified app result even when the broken check exits 1', (t) 
   assert.deepEqual(readdirSync(tmp), []);
 });
 
-test('accepts distinct plan revisions, a verified replay and working, broken, working app results', (t) => {
+for (const [behavior, diagnostic] of [
+  ['diagnosis identity', /Diagnosis:.*identity/],
+  ['diagnosis count', /Diagnosis:.*summary/],
+  ['diagnosis reload', /Diagnosis:.*two-step/],
+  ['diagnosis fields', /Stop review prepare: expected exit 0, got 1/],
+  ['diagnosis extra output', /Diagnosis: expected valid JSON/],
+]) {
+  test(`rejects invalid ${behavior} without exposing private evidence`, (t) => {
+    const { binary, tmp, env } = replayFixture(t, behavior);
+    const { status, stderr, stdout } = quickstart([binary], env);
+    assert.equal(status, 1);
+    assert.match(stderr, diagnostic);
+    assert.doesNotMatch(stdout + stderr, /private-diagnosis-id|Review failed\./);
+    assert.deepEqual(readdirSync(tmp), []);
+  });
+}
+
+for (const [behavior, variant] of [
+  ['journey incomplete', 'working'], ['journey unverified', 'broken'], ['journey extra field', 'working'],
+]) {
+  test(`rejects a ${behavior} result despite the expected exit`, (t) => {
+    const { binary, tmp, env } = replayFixture(t, behavior);
+    const { status, stderr, stdout } = quickstart([binary], env);
+    assert.equal(status, 1);
+    assert.match(stderr, new RegExp(`Book finder ${variant}:.*complete evidence`));
+    assert.doesNotMatch(stdout + stderr, /private-evidence/);
+    assert.deepEqual(readdirSync(tmp), []);
+  });
+}
+
+function recordedCalls(binary, name) {
+  return readFileSync(join(dirname(binary), name), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+}
+
+for (const [behavior, diagnostic] of [
+  ['visual order', /Visual working vs restyled:.*views/],
+  ['visual overflow', /Visual working vs restyled:.*changed_pixels/],
+  ['visual fractional', /Visual working vs restyled:.*changed_pixels/],
+  ['visual zero change', /Visual working vs restyled:.*changed_pixels/],
+  ['visual wide change', /Visual working vs restyled:.*views/],
+  ['visual extra field', /Visual working vs restyled:.*views/],
+  ['visual extra output', /Visual working vs restyled: expected valid JSON/],
+  ['visual unavailable pixels', /Visual working vs broken:.*views/],
+  ['visual exit', /Visual working vs broken: expected exit 3, got 1/],
+]) {
+  test(`rejects an invalid ${behavior} result and removes its workspace`, (t) => {
+    const { binary, tmp, env } = replayFixture(t, behavior);
+    const { status, stderr, stdout } = quickstart([binary], env);
+    assert.equal(status, 1);
+    assert.match(stderr, diagnostic);
+    assert.doesNotMatch(stdout + stderr, /private-evidence|127\.0\.0\.1/);
+    assert.deepEqual(readdirSync(tmp), []);
+  });
+}
+
+test('accepts a verified replay and exercises the functional and visual controls', (t) => {
   const { binary, tmp, env } = replayFixture(t);
   const { status, stderr, stdout } = quickstart([binary], env);
   assert.equal(status, 0, stderr);
+  assert.match(stdout, /Stop review: one stripped window, zero pairs, agreement unknown/);
+  assert.doesNotMatch(stdout + stderr, /[a-f0-9]{64}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/);
   assert.match(stdout, /pass \/ observed failure \/ pass/);
   assert.equal(readFileSync(join(dirname(binary), 'app-calls'), 'utf8'), '/\n/broken\n/\n');
+  assert.match(stdout, /Book finder: pass \/ observed failure \/ pass/);
+  const journeys = recordedCalls(binary, 'journey-calls');
+  assert.deepEqual(journeys.map(({ variant }) => variant), ['working', 'broken', 'working']);
+  assert.equal(new Set(journeys.map(({ origin }) => origin)).size, 3);
+  assert.match(stdout, /Book finder visual: identical \/ narrow-only change \/ unavailable/);
+  const visuals = recordedCalls(binary, 'visual-calls');
+  assert.deepEqual(visuals.map(({ variant }) => variant), ['working', 'restyled', 'broken']);
+  assert.ok(visuals.every(({ baseline, candidate }) => baseline !== candidate));
   assert.deepEqual(readdirSync(tmp), []);
 });

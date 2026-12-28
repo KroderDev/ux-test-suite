@@ -1,12 +1,14 @@
 import { spawn } from 'node:child_process';
-import { accessSync, closeSync, constants, fstatSync, lstatSync, mkdtempSync, openSync, readdirSync, readSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { accessSync, closeSync, constants, fstatSync, lstatSync, mkdtempSync, openSync, readdirSync, readSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { startServer } from '../examples/reading-list/server.mjs';
+import { startServer as startBookFinder } from '../examples/book-finder/server.mjs';
+import { startServer as startReadingList } from '../examples/reading-list/server.mjs';
 
 const suite = realpathSync(join(import.meta.dirname, '..'));
 const smoke = 'order-cancellation-smoke';
+const bookJourney = join(suite, 'examples', 'book-finder', 'journey.json');
 const artifactLimit = 1024 * 1024;
 const outputLimit = 1024 * 1024;
 const novice = 'novice-shopper';
@@ -158,17 +160,62 @@ async function verifySmoke(run, cwd, plan) {
   const reportDir = directory(join(destination, 'report'), label);
   const report = json(artifact(join(reportDir, 'report.json'), label), label);
   const slot = verifySmokeReport(report, plan);
-  verifyBatch(directory(join(destination, 'batch'), 'Smoke batch'), plan, slot);
+  const batch = directory(join(destination, 'batch'), 'Smoke batch');
+  verifyBatch(batch, plan, slot);
   const markdown = artifact(join(reportDir, 'report.md'), 'Smoke report.md').split(/\r?\n/);
   check(markdown.includes(`Experiment: \`${smoke}\``) &&
     markdown.includes(`Suite revision: \`${plan.suite_revision}\``), 'Smoke report.md: identity does not match the plan.');
   const html = artifact(join(reportDir, 'report.html'), 'Smoke report.html');
   check(html.includes(`<p>Plan: <strong>${smoke}</strong></p>`) &&
     html.includes(`<p>Suite revision: <code>${plan.suite_revision}</code></p>`), 'Smoke report.html: identity does not match the plan.');
+  return batch;
 }
 
-async function verifyApp(run) {
-  const { origin, close } = await startServer();
+async function verifyDiagnosis(run, runNode, cwd, plan, batch) {
+  const label = 'Diagnosis';
+  const text = await run(['diagnose', suite, smoke, batch], { label });
+  const diagnosis = json(text, label);
+  check(diagnosis?.version === 1 && diagnosis.experiment_id === smoke &&
+    diagnosis.suite_revision === plan.suite_revision, 'Diagnosis: identity does not match the plan.');
+  const { summary, slots } = diagnosis;
+  const { planned, pass, pass_after_reload, ...otherCounts } = summary ?? {};
+  check(planned === 1 && pass === 1 && pass_after_reload === 1 &&
+    Object.values(otherCounts).every(count => count === 0), 'Diagnosis: unexpected smoke summary.');
+  const window = { initial: 'neither', steps: [
+    { action: 'cancel-target', state: 'target-only' }, { action: 'reload', state: 'target-only' },
+  ] };
+  check(isDeepStrictEqual(slots, [{ stop: 'finish', outcome: 'pass', ...window }]),
+    'Diagnosis: expected one passing two-step finish.');
+
+  const path = join(directory(cwd, 'Quickstart workspace'), 'diagnosis.json');
+  inspectArtifact(path, label, file => writeFileSync(file, text, { flag: 'wx', mode: 0o600 }));
+  await verifyStopReview(runNode, cwd, path, window);
+}
+
+async function verifyStopReview(runNode, cwd, diagnosis, window) {
+  const script = join(suite, 'scripts', 'stop-review.mjs');
+  const review = join(cwd, 'stop-review');
+  await runNode([script, 'prepare', diagnosis, review], { label: 'Stop review prepare' });
+  const read = (path, label) => json(artifact(path, label), label);
+  const packet = read(join(directory(review, 'Stop review'), 'packet.json'), 'Stop review packet');
+  const id = packet?.[0]?.id;
+  check(typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id) &&
+    isDeepStrictEqual(packet, [{ id, window }]), 'Stop review: expected one stripped packet window.');
+  const ballots = ['left', 'right'].map(side => join(review, `${side}.json`));
+  for (const ballot of ballots) {
+    const response = read(ballot, 'Stop review ballot');
+    check(Array.isArray(response) && response.length === 2 && isDeepStrictEqual(response[1], [[id, null]]),
+      'Stop review: expected a blank ballot.');
+  }
+  const output = join(cwd, 'stop-review-summary.json');
+  await runNode([script, 'join', diagnosis, review, ...ballots, output], { label: 'Stop review join' });
+  const summary = read(output, 'Stop review summary');
+  check(summary?.planned === 1 && summary.observed === 1 && summary.paired === 0 &&
+    summary.decisive === 0 && summary.agreements === null, 'Stop review: expected zero pairs and unknown agreement.');
+}
+
+async function verifyReadingList(run) {
+  const { origin, close } = await startReadingList();
   try {
     for (const variant of ['working', 'broken', 'working']) {
       const working = variant === 'working';
@@ -183,6 +230,60 @@ async function verifyApp(run) {
     }
   } finally {
     await close();
+  }
+}
+
+async function withBookFinder(variant, verify) {
+  const { origin, close } = await startBookFinder(variant);
+  try {
+    await verify(origin);
+  } finally {
+    await close();
+  }
+}
+
+async function verifyBookJourney(run) {
+  for (const variant of ['working', 'broken', 'working']) {
+    const working = variant === 'working';
+    const label = `Book finder ${variant}`;
+    await withBookFinder(variant, async origin => {
+      const result = json(await run(['app', origin, bookJourney], { label, status: working ? 0 : 1 }), label);
+      const expected = {
+        version: 2, outcome: working ? 'pass' : 'failure',
+        evidence: { before: true, completed_steps: 5, afterChecked: true, after: working },
+      };
+      check(isDeepStrictEqual(result, expected),
+        `${label}: expected ${working ? 'an observed pass' : 'an observed failure'} with complete evidence.`);
+    });
+  }
+}
+
+function verifyVisualViews(result, statuses, label) {
+  const views = [390, 1280].map((width, i) => ({
+    width, height: 720, status: statuses[i],
+    changed_pixels: statuses[i] === 'changed' ? result?.views?.[i]?.changed_pixels : statuses[i] === 'unavailable' ? null : 0,
+  }));
+  check(isDeepStrictEqual(result, { version: 1, views }), `${label}: unexpected visual views.`);
+  for (const { width, height, status, changed_pixels } of views) {
+    if (status === 'changed') {
+      check(Number.isInteger(changed_pixels) && changed_pixels >= 1 && changed_pixels <= width * height,
+        `${label}: expected changed_pixels within the frame area.`);
+    }
+  }
+}
+
+async function verifyBookVisual(run) {
+  const controls = [
+    ['working', 0, ['identical', 'identical']],
+    ['restyled', 1, ['changed', 'identical']],
+    ['broken', 3, ['unavailable', 'unavailable']],
+  ];
+  for (const [variant, status, views] of controls) {
+    const label = `Visual working vs ${variant}`;
+    await withBookFinder('working', baseline => withBookFinder(variant, async candidate => {
+      const text = await run(['visual', baseline, candidate, bookJourney], { label, status, timeout: 150_000 });
+      verifyVisualViews(json(text, label), views, label);
+    }));
   }
 }
 
@@ -274,19 +375,25 @@ async function quickstart(args) {
   process.on('SIGTERM', abort);
   try {
     const run = cli(binary, cwd, controller.signal);
-    check((await run(['--version'])).trim() === '0.7.0', 'Expected agentic-ux version 0.7.0.');
+    check((await run(['--version'])).trim() === '0.8.0', 'Expected agentic-ux version 0.8.0.');
     const plan = await verifyPlans(run);
-    await verifySmoke(run, cwd, plan);
-    await verifyApp(run);
+    const batch = await verifySmoke(run, cwd, plan);
+    await verifyDiagnosis(run, cli(process.execPath, cwd, controller.signal), cwd, plan, batch);
+    await verifyReadingList(run);
+    await verifyBookJourney(run);
+    await verifyBookVisual(run);
     check(!controller.signal.aborted, 'Quickstart interrupted.');
   } finally {
     process.removeListener('SIGINT', abort);
     process.removeListener('SIGTERM', abort);
     rmSync(cwd, { recursive: true, force: true });
   }
-  console.log('agentic-ux 0.7.0: suite validation and four plans passed.');
+  console.log('agentic-ux 0.8.0: suite validation and four plans passed.');
   console.log('Mock smoke: one verified pass with batch and JSON, Markdown, and HTML reports.');
+  console.log('Stop review: one stripped window, zero pairs, agreement unknown (synthetic blank ballots).');
   console.log('Reading list: pass / observed failure / pass.');
+  console.log('Book finder: pass / observed failure / pass.');
+  console.log('Book finder visual: identical / narrow-only change / unavailable.');
 }
 
 try {
