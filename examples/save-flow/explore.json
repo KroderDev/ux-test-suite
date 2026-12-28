@@ -1,0 +1,1 @@
+{"version":1,"path":"/","before":{"role":"heading","name":"Reading desk"},"goal":{"role":"heading","name":"Paper Moon saved"},"preserve":{"role":"status","name":"Sand Atlas unchanged"},"choices":[{"role":"button","name":"Save Paper Moon"},{"role":"link","name":"Open shelf","path":"/shelf"},{"role":"button","name":"Show books"}],"max_steps":4,"require_reload":true}
