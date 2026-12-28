@@ -1,47 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { check, choices, digest, read, templates, write } from './review-files.mjs';
-
-const plans = new Map([
-  ['order-cancellation', 12], ['order-cancellation-smoke', 1],
-  ['order-cancellation-persona-comparison', 4], ['order-cancellation-model-comparison', 4]
-]);
-const states = [null, 'neither', 'target-only', 'other-only', 'both', 'sign-in-required', 'ambiguous-orders', 'unrecognized-ui'];
-const stops = ['finish', 'blocked', 'invalid-usage', 'invalid-response', 'provider-error', 'browser-error', 'time-limit', 'step-limit', 'token-limit'];
-const outcomes = ['pass', 'failure', 'blocked', 'infrastructure_failure', 'unverified'];
-
-function exact(value, keys) {
-  check(value && typeof value === 'object' && !Array.isArray(value));
-  check(Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key)));
-}
-
-function validate(input) {
-  exact(input, ['version', 'experiment_id', 'suite_revision', 'summary', 'slots']);
-  const { version, experiment_id, suite_revision, summary, slots } = input;
-  check(version === 1 && typeof suite_revision === 'string' && /^[0-9a-f]{64}$/.test(suite_revision));
-  const planned = plans.get(experiment_id);
-  check(Array.isArray(slots) && slots.length === planned && summary.planned === planned);
-  for (const [name, count] of Object.entries(summary)) {
-    check(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/.test(name));
-    check(Number.isSafeInteger(count) && count >= 0 && count <= planned);
-  }
-  for (const slot of slots) {
-    exact(slot, ['stop', 'outcome', 'initial', 'steps']);
-    const { stop, outcome, initial, steps } = slot;
-    check(states.includes(initial) && Array.isArray(steps) && steps.length <= (planned === 1 ? 10 : 20));
-    if (stop === null) check(outcome === 'absent' && initial === null && !steps.length);
-    else check(stops.includes(stop) && outcomes.includes(outcome));
-    for (const step of steps) {
-      exact(step, ['action', 'state']);
-      check(['cancel-target', 'reload'].includes(step.action) && states.includes(step.state));
-    }
-  }
-  return slots;
-}
+import { validateDiagnosis } from './review-diagnosis.mjs';
 
 function build(path, ids) {
   const text = read(path, { ignoreBOM: true });
-  const slots = validate(JSON.parse(text));
+  const slots = validateDiagnosis(JSON.parse(text), 1);
   const mapping = slots.map((_, i) => [ids ? ids[i] : randomUUID(), i]);
   const packet = mapping.map(([id, i]) => {
     check(typeof id === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id));

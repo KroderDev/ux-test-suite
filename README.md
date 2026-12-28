@@ -26,6 +26,8 @@ For an independent check, [prepare blinded review packets](docs/review.md) from 
 
 For cancellation experiments, [review the order observations independently](docs/stop-review.md) before comparing the two reviewers' decisions with either the evaluator outcome or the tester's reason for stopping.
 
+For version 2 diagnoses, use the [blind persistence review](docs/persistence-review.md). Two reviewers assess whether the change survived a fresh reload and left the other order pending. The [reviewer handoff](docs/persistence-review-handoff.md) provides the rubric and return instructions.
+
 | Path | Contents |
 | --- | --- |
 | `personas/` | User knowledge, expectations, and behavior |
