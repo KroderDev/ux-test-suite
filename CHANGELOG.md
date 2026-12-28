@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.0](https://github.com/KroderDev/ux-test-suite/compare/v0.7.0...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* calibrate cancellation outcomes with blinded reviews ([#43](https://github.com/KroderDev/ux-test-suite/issues/43)) ([3b2b775](https://github.com/KroderDev/ux-test-suite/commit/3b2b775e288a02e24d2426e2179616c179ba9aab))
+* provide controlled multipage book finder journeys ([#45](https://github.com/KroderDev/ux-test-suite/issues/45)) ([8c75205](https://github.com/KroderDev/ux-test-suite/commit/8c75205d8bccdb3e408902251c567050f9acecd3))
+* verify journeys and stop diagnosis with the installed CLI ([#46](https://github.com/KroderDev/ux-test-suite/issues/46)) ([3ecdb01](https://github.com/KroderDev/ux-test-suite/commit/3ecdb01ad4b8be168449e3811f660a31c570ea38))
+
 ## [0.7.0](https://github.com/KroderDev/ux-test-suite/compare/v0.6.0...v0.7.0) (2026-12-27)
 
 
