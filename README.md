@@ -16,6 +16,8 @@ Try the [reading-list demo](docs/local-app.md) to check a separately served appl
 
 Use the [book finder](docs/book-finder.md) with an engine that supports version 2 journeys to enter a title, navigate by keyboard, scroll and open a second page. Compare a missing result with a change that affects only the narrow layout.
 
+Try the [save flow](docs/save-flow.md) to check whether a new save survives a reload and leaves the other book unchanged. Five variants share one set of allowed actions, including a branch that requires an extra step.
+
 For other comparisons, the suite also includes [goal-oriented](personas/goal-oriented-shopper.md) and [cautious](personas/cautious-shopper.md) shoppers. The [behavior review](docs/persona-behavior-review.md) explains when to choose each of the five profiles.
 
 Use the [evaluator benchmark](docs/benchmark.md) to check whether known defects are detected without flagging clean controls. It covers visual stability, keyboard access, cancellation of the wrong order and cart quantity recovery. Keep expectations and recordings out of tester sessions.
