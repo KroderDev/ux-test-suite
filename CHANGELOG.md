@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.0](https://github.com/KroderDev/ux-test-suite/compare/v0.8.0...v0.9.0) (2026-12-29)
+
+
+### Features
+
+* add branching save controls for persistence checks ([#50](https://github.com/KroderDev/ux-test-suite/issues/50)) ([744944c](https://github.com/KroderDev/ux-test-suite/commit/744944cfe3a5c828ca0cb650dff94bc2ef1c4590))
+* calibrate persistent cancellation with blinded reviews ([#52](https://github.com/KroderDev/ux-test-suite/issues/52)) ([eaa319f](https://github.com/KroderDev/ux-test-suite/commit/eaa319f3045102fd644ee16c78b31ec2ea2ee2fd))
+* verify persistent outcomes with the installed v0.9.0 CLI ([#53](https://github.com/KroderDev/ux-test-suite/issues/53)) ([474ab64](https://github.com/KroderDev/ux-test-suite/commit/474ab64234f1c6fa0e24f609188cb8dc0841fb52))
+
 ## [0.8.0](https://github.com/KroderDev/ux-test-suite/compare/v0.7.0...v0.8.0) (2026-12-28)
 
 
