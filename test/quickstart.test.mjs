@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -43,11 +43,11 @@ test('rejects a different version before validation and removes its private work
     const { dirname } = require('node:path');
     if (process.argv[2] !== '--version' || dirname(process.cwd()) !== dirname(dirname(__filename)) + '/tmp' ||
         (statSync(process.cwd()).mode & 0o777) !== 0o700) process.exit(2);
-    console.log('0.7.0');
+    console.log('0.8.0');
   `);
   const { status, stderr } = quickstart([binary], env);
   assert.equal(status, 1);
-  assert.match(stderr, /expected agentic-ux version 0\.8\.0/i);
+  assert.match(stderr, /expected agentic-ux version 0\.9\.0/i);
   assert.deepEqual(readdirSync(tmp), []);
 });
 
@@ -56,7 +56,7 @@ test('rejects a plan with an incorrect budget without printing child output', (t
   const { binary, tmp, env } = fixture(t, `
     const { realpathSync } = require('node:fs');
     const [command, suite, experiment] = process.argv.slice(2);
-    if (command === '--version') console.log('0.8.0');
+    if (command === '--version') console.log('0.9.0');
     else if (suite !== realpathSync(${JSON.stringify(suite)}) || process.env.QUICKSTART_TEST_SECRET) process.exit(2);
     else if (command === 'validate') console.log('{"valid":true}');
     else if (command === 'plan') {
@@ -86,7 +86,10 @@ function replayFixture(t, behavior) {
     const [command, suite, experiment, provider, destination] = process.argv.slice(2);
     const behavior = ${JSON.stringify(behavior) ?? 'undefined'};
     const bookJourney = ${JSON.stringify(fileURLToPath(new URL('../examples/book-finder/journey.json', import.meta.url)))};
+    const saveConfig = ${JSON.stringify(fileURLToPath(new URL('../examples/save-flow/explore.json', import.meta.url)))};
     const smoke = 'order-cancellation-smoke';
+    const verifiedOutput = join(process.cwd(), 'durable-smoke');
+    const verifiedBatch = join(verifiedOutput, 'batch');
     const novice = 'novice-shopper';
     const experienced = 'experienced-shopper';
     const plans = {
@@ -118,6 +121,35 @@ function replayFixture(t, behavior) {
       return html.includes('background: #67406e') ? 'restyled' : 'working';
     }
     const record = (name, info) => appendFileSync(join(dirname(__filename), name), JSON.stringify(info) + '\\n');
+    async function saveExplore(origin, config) {
+      if (process.argv.length !== 5 || config !== saveConfig || new URL(origin).hostname !== '127.0.0.1') throw Error();
+      const response = await fetch(origin);
+      const html = await response.text();
+      if (!response.ok || !html.includes('Reading desk')) throw Error();
+      let variant, outcome, completed_steps, reloaded, status;
+      if (html.includes('<h2>Paper Moon saved</h2>') && !html.includes('<script>')) {
+        [variant, outcome, completed_steps, reloaded, status] = ['preexisting', 'unverified', 0, false, 3];
+      } else if (html.includes('<button id="show-books"')) {
+        const shelf = await fetch(new URL('/shelf', origin));
+        if (!shelf.ok || !(await shelf.text()).includes('Bookshelf')) throw Error();
+        [variant, outcome, completed_steps, reloaded, status] = ['branch', 'pass', 3, true, 0];
+      } else if (html.includes('const savedKey = "paper-moon-saved";')) {
+        [variant, outcome, completed_steps, reloaded, status] = ['working', 'pass', 2, true, 0];
+      } else if (html.includes('const savedKey = null;')) {
+        [variant, outcome, completed_steps, reloaded, status] = ['transient', 'failure', 2, true, 1];
+      } else if (html.includes('const savedKey = "sand-atlas-saved";')) {
+        [variant, outcome, completed_steps, reloaded, status] = ['wrong-item', 'failure', 2, false, 1];
+      } else throw Error();
+      record('explore-calls', { variant, origin });
+      const result = { version: 1, outcome, evidence: { completed_steps, reloaded } };
+      if (variant === 'transient' && behavior === 'explore false pass') result.outcome = 'pass';
+      if (variant === 'preexisting' && behavior === 'explore exit') status = 0;
+      if (variant === 'wrong-item' && behavior === 'explore reload') result.evidence.reloaded = true;
+      if (variant === 'working' && behavior === 'explore extra field') result.evidence.private_data = 'private-evidence';
+      console.error('Paper Moon saved');
+      print(result);
+      process.exitCode = status;
+    }
     async function bookApp(origin) {
       if (process.argv.length !== 5) throw Error();
       const variant = await bookVariant(origin);
@@ -159,7 +191,7 @@ function replayFixture(t, behavior) {
       print(result);
       process.exitCode = variant === 'broken' ? (behavior === 'visual exit' ? 1 : 3) : Number(variant === 'restyled');
     }
-    if (command === '--version') console.log('0.8.0');
+    if (command === '--version') console.log('0.9.0');
     else if (command === 'validate') print({ valid: ${behavior !== 'invalid suite'} });
     else if (command === 'plan') print({ version: 1, experiment_id: experiment, suite_revision: revision, runs: plan(experiment) });
     else if (command === 'run') {
@@ -205,16 +237,29 @@ function replayFixture(t, behavior) {
           symlinkSync('other', report);
           break;
       }
+    } else if (command === 'verify') {
+      if (process.argv.length !== 7 || !isAbsolute(suite) || experiment !== smoke || provider !== 'mock' ||
+          destination !== verifiedOutput || existsSync(destination)) process.exit(2);
+      mkdirSync(verifiedBatch, { recursive: true });
+      if (behavior === 'verify output') console.log('private-evidence');
+      if (behavior === 'verify exit') process.exitCode = 1;
     } else if (command === 'diagnose') {
+      const durable = provider === verifiedBatch;
       if (process.argv.length !== 6 || !isAbsolute(suite) || experiment !== smoke ||
-          provider !== join(process.cwd(), 'smoke', 'batch') || !existsSync(join(provider, 'run-1', 'run.json'))) process.exit(2);
+          (!durable && provider !== join(process.cwd(), 'smoke', 'batch'))) process.exit(2);
+      if (!existsSync(durable ? verifiedBatch : join(provider, 'run-1', 'run.json'))) process.exit(2);
       const diagnosis = {
-        version: 1, experiment_id: smoke, suite_revision: revision,
+        version: durable ? 2 : 1, experiment_id: smoke, suite_revision: revision,
         summary: { planned: 1, pass: 1, pass_after_reload: 1, absent: 0, failure: 0 },
         slots: [{ stop: 'finish', outcome: 'pass', initial: 'neither', steps: [
           { action: 'cancel-target', state: 'target-only' }, { action: 'reload', state: 'target-only' },
         ] }],
       };
+      if (durable) {
+        diagnosis.slots[0].confirmation = { source: 'tester', state: 'target-only' };
+        if (behavior === 'durable confirmation') diagnosis.slots[0].confirmation.source = 'coordinator';
+        if (behavior === 'durable version') diagnosis.version = 1;
+      }
       switch (${JSON.stringify(behavior) ?? 'undefined'}) {
         case 'diagnosis identity': diagnosis.suite_revision = 'a'.repeat(64); break;
         case 'diagnosis count': diagnosis.summary.failure = 1; break;
@@ -223,6 +268,14 @@ function replayFixture(t, behavior) {
         case 'diagnosis extra output': console.log('private-diagnosis-id'); break;
       }
       print(diagnosis);
+    } else if (command === 'findings') {
+      if (process.argv.length !== 6 || !isAbsolute(suite) || experiment !== smoke ||
+          provider !== verifiedBatch || !existsSync(verifiedBatch)) process.exit(2);
+      print({ version: 1, experiment_id: smoke, suite_revision: behavior === 'findings revision' ? 'a'.repeat(64) : revision,
+        planned: 1, findings: behavior === 'findings present' ? [{ detail: 'private-evidence' }] : [] });
+      if (behavior === 'findings exit') process.exitCode = 1;
+    } else if (command === 'explore') {
+      saveExplore(suite, experiment).catch(() => { process.exitCode = 2; });
     } else if (command === 'app' && experiment === bookJourney) {
       bookApp(suite).catch(() => { process.exitCode = 2; });
     } else if (command === 'visual') {
@@ -377,8 +430,56 @@ for (const [behavior, variant] of [
   });
 }
 
+for (const [behavior, diagnostic] of [
+  ['verify output', /Verify smoke: expected quiet stdout/],
+  ['verify exit', /Verify smoke: expected exit 0, got 1/],
+  ['durable confirmation', /Durable diagnosis:.*tester confirmation/],
+  ['durable version', /Durable diagnosis:.*identity/],
+  ['findings revision', /Findings:.*clean durable smoke/],
+  ['findings present', /Findings:.*clean durable smoke/],
+  ['findings exit', /Findings: expected exit 0, got 1/],
+]) {
+  test(`rejects invalid ${behavior} without exposing smoke evidence`, (t) => {
+    const { binary, tmp, env } = replayFixture(t, behavior);
+    const { status, stderr, stdout } = quickstart([binary], env);
+    assert.equal(status, 1);
+    assert.match(stderr, diagnostic);
+    assert.equal(stdout, '');
+    assert.doesNotMatch(stderr, /private-evidence/);
+    assert.deepEqual(readdirSync(tmp), []);
+  });
+}
+
 function recordedCalls(binary, name) {
   return readFileSync(join(dirname(binary), name), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+}
+
+async function assertClosed(origin) {
+  const { hostname, port } = new URL(origin);
+  const socket = connect(Number(port), hostname);
+  try {
+    await assert.rejects(once(socket, 'connect', { signal: AbortSignal.timeout(1_000) }), { code: 'ECONNREFUSED' });
+  } finally {
+    socket.destroy();
+  }
+}
+
+for (const [behavior, diagnostic] of [
+  ['explore false pass', /Save flow transient:.*evidence/],
+  ['explore exit', /Save flow preexisting: expected exit 3, got 0/],
+  ['explore reload', /Save flow wrong-item:.*evidence/],
+  ['explore extra field', /Save flow working:.*evidence/],
+]) {
+  test(`rejects ${behavior} and closes the fixture`, async (t) => {
+    const { binary, tmp, env } = replayFixture(t, behavior);
+    const { status, stderr, stdout } = quickstart([binary], env);
+    assert.equal(status, 1);
+    assert.match(stderr, diagnostic);
+    assert.equal(stdout, '');
+    assert.doesNotMatch(stderr, /private-evidence|Paper Moon saved|127\.0\.0\.1/);
+    assert.deepEqual(readdirSync(tmp), []);
+    await Promise.all(recordedCalls(binary, 'explore-calls').map(({ origin }) => assertClosed(origin)));
+  });
 }
 
 for (const [behavior, diagnostic] of [
@@ -402,11 +503,13 @@ for (const [behavior, diagnostic] of [
   });
 }
 
-test('accepts a verified replay and exercises the functional and visual controls', (t) => {
+test('accepts a verified replay and exercises the functional and visual controls', async (t) => {
   const { binary, tmp, env } = replayFixture(t);
   const { status, stderr, stdout } = quickstart([binary], env);
   assert.equal(status, 0, stderr);
   assert.match(stdout, /Stop review: one stripped window, zero pairs, agreement unknown/);
+  assert.match(stdout, /Persistence review: zero pairs, engine agreement unknown/);
+  assert.match(stdout, /Findings: none/);
   assert.doesNotMatch(stdout + stderr, /[a-f0-9]{64}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/);
   assert.match(stdout, /pass \/ observed failure \/ pass/);
   assert.equal(readFileSync(join(dirname(binary), 'app-calls'), 'utf8'), '/\n/broken\n/\n');
@@ -418,5 +521,10 @@ test('accepts a verified replay and exercises the functional and visual controls
   const visuals = recordedCalls(binary, 'visual-calls');
   assert.deepEqual(visuals.map(({ variant }) => variant), ['working', 'restyled', 'broken']);
   assert.ok(visuals.every(({ baseline, candidate }) => baseline !== candidate));
+  assert.match(stdout, /Save flow: two passes, two observed failures, one unverified/);
+  assert.doesNotMatch(stdout + stderr, /Paper Moon saved|127\.0\.0\.1/);
+  const explorations = recordedCalls(binary, 'explore-calls');
+  assert.deepEqual(explorations.map(({ variant }) => variant), ['working', 'branch', 'transient', 'preexisting', 'wrong-item']);
+  await Promise.all(explorations.map(({ origin }) => assertClosed(origin)));
   assert.deepEqual(readdirSync(tmp), []);
 });

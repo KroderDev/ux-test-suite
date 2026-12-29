@@ -5,10 +5,12 @@ import { delimiter, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { startServer as startBookFinder } from '../examples/book-finder/server.mjs';
 import { startServer as startReadingList } from '../examples/reading-list/server.mjs';
+import { startServer as startSaveFlow } from '../examples/save-flow/server.mjs';
 
 const suite = realpathSync(join(import.meta.dirname, '..'));
 const smoke = 'order-cancellation-smoke';
 const bookJourney = join(suite, 'examples', 'book-finder', 'journey.json');
+const saveConfig = join(suite, 'examples', 'save-flow', 'explore.json');
 const artifactLimit = 1024 * 1024;
 const outputLimit = 1024 * 1024;
 const novice = 'novice-shopper';
@@ -171,25 +173,71 @@ async function verifySmoke(run, cwd, plan) {
   return batch;
 }
 
-async function verifyDiagnosis(run, runNode, cwd, plan, batch) {
-  const label = 'Diagnosis';
+async function verifyDiagnosis(run, cwd, plan, batch, version) {
+  const durable = version === 2;
+  const label = durable ? 'Durable diagnosis' : 'Diagnosis';
   const text = await run(['diagnose', suite, smoke, batch], { label });
   const diagnosis = json(text, label);
-  check(diagnosis?.version === 1 && diagnosis.experiment_id === smoke &&
-    diagnosis.suite_revision === plan.suite_revision, 'Diagnosis: identity does not match the plan.');
+  check(diagnosis?.version === version && diagnosis.experiment_id === smoke &&
+    diagnosis.suite_revision === plan.suite_revision, `${label}: identity does not match the plan.`);
   const { summary, slots } = diagnosis;
   const { planned, pass, pass_after_reload, ...otherCounts } = summary ?? {};
   check(planned === 1 && pass === 1 && pass_after_reload === 1 &&
-    Object.values(otherCounts).every(count => count === 0), 'Diagnosis: unexpected smoke summary.');
+    Object.values(otherCounts).every(count => count === 0), `${label}: unexpected smoke summary.`);
   const window = { initial: 'neither', steps: [
     { action: 'cancel-target', state: 'target-only' }, { action: 'reload', state: 'target-only' },
   ] };
-  check(isDeepStrictEqual(slots, [{ stop: 'finish', outcome: 'pass', ...window }]),
-    'Diagnosis: expected one passing two-step finish.');
+  const expected = { stop: 'finish', outcome: 'pass', ...window };
+  if (durable) expected.confirmation = { source: 'tester', state: 'target-only' };
+  check(isDeepStrictEqual(slots, [expected]),
+    `${label}: expected one passing two-step finish${durable ? ' with tester confirmation' : ''}.`);
 
-  const path = join(directory(cwd, 'Quickstart workspace'), 'diagnosis.json');
+  const path = join(directory(cwd, 'Quickstart workspace'), durable ? 'durable-diagnosis.json' : 'diagnosis.json');
   inspectArtifact(path, label, file => writeFileSync(file, text, { flag: 'wx', mode: 0o600 }));
-  await verifyStopReview(runNode, cwd, path, window);
+  return { path, window };
+}
+
+async function verifyDurableSmoke(run, runNode, cwd, plan) {
+  const output = join(cwd, 'durable-smoke');
+  const text = await run(['verify', suite, smoke, 'mock', output], { label: 'Verify smoke', timeout: 100_000 });
+  check(text === '', 'Verify smoke: expected quiet stdout.');
+  directory(cwd, 'Quickstart workspace');
+  const destination = directory(output, 'Verify smoke output');
+  const batch = directory(join(destination, 'batch'), 'Verify smoke batch');
+  const { path } = await verifyDiagnosis(run, cwd, plan, batch, 2);
+  await verifyPersistenceReview(runNode, cwd, path);
+  await verifyFindings(run, plan, batch);
+}
+
+async function verifyFindings(run, plan, batch) {
+  const label = 'Findings';
+  const report = json(await run(['findings', suite, smoke, batch], { label }), label);
+  check(report?.version === 1 && report.experiment_id === smoke &&
+    report.suite_revision === plan.suite_revision && report.planned === 1 &&
+    isDeepStrictEqual(report.findings, []), 'Findings: expected a clean durable smoke report.');
+}
+
+async function verifyPersistenceReview(runNode, cwd, diagnosis) {
+  const script = join(suite, 'scripts', 'persistence-review.mjs');
+  const review = join(cwd, 'persistence-review');
+  await runNode([script, 'prepare', diagnosis, review], { label: 'Persistence review prepare' });
+  directory(review, 'Persistence review');
+  const ballots = ['left', 'right'].map(side => join(review, `${side}.json`));
+  for (const ballot of ballots) {
+    const label = 'Persistence review ballot';
+    const response = json(artifact(ballot, label), label);
+    const [entry] = Array.isArray(response?.[1]) ? response[1] : [];
+    check(Array.isArray(response) && response.length === 2 && response[1]?.length === 1 &&
+      Array.isArray(entry) && entry.length === 2 && typeof entry[0] === 'string' && entry[1] === null,
+    'Persistence review: expected a blank ballot.');
+  }
+  const output = join(cwd, 'persistence-review-summary.json');
+  await runNode([script, 'join', diagnosis, review, ...ballots, output], { label: 'Persistence review join' });
+  const label = 'Persistence review summary';
+  const summary = json(artifact(output, label), label);
+  check(isDeepStrictEqual(summary?.paired_coverage, { numerator: 0, denominator: 1 }) &&
+    isDeepStrictEqual(summary?.engine_agreement, { numerator: null, denominator: 0 }),
+  'Persistence review: expected zero pairs and unknown engine agreement.');
 }
 
 async function verifyStopReview(runNode, cwd, diagnosis, window) {
@@ -287,6 +335,27 @@ async function verifyBookVisual(run) {
   }
 }
 
+async function verifySaveFlow(run) {
+  const controls = [
+    ['working', 'pass', 2, true, 0],
+    ['branch', 'pass', 3, true, 0],
+    ['transient', 'failure', 2, true, 1],
+    ['preexisting', 'unverified', 0, false, 3],
+    ['wrong-item', 'failure', 2, false, 1],
+  ];
+  for (const [variant, outcome, completed_steps, reloaded, status] of controls) {
+    const label = `Save flow ${variant}`;
+    const { origin, close } = await startSaveFlow(variant);
+    try {
+      const result = json(await run(['explore', origin, saveConfig], { label, status }), label);
+      const expected = { version: 1, outcome, evidence: { completed_steps, reloaded } };
+      check(isDeepStrictEqual(result, expected), `${label}: unexpected outcome or evidence.`);
+    } finally {
+      await close();
+    }
+  }
+}
+
 function installedRoot(binary) {
   const modules = binary.indexOf(`${sep}node_modules${sep}`);
   return modules < 0 ? dirname(binary) : binary.slice(0, modules) || sep;
@@ -375,25 +444,33 @@ async function quickstart(args) {
   process.on('SIGTERM', abort);
   try {
     const run = cli(binary, cwd, controller.signal);
-    check((await run(['--version'])).trim() === '0.8.0', 'Expected agentic-ux version 0.8.0.');
+    const runNode = cli(process.execPath, cwd, controller.signal);
+    check((await run(['--version'])).trim() === '0.9.0', 'Expected agentic-ux version 0.9.0.');
     const plan = await verifyPlans(run);
     const batch = await verifySmoke(run, cwd, plan);
-    await verifyDiagnosis(run, cli(process.execPath, cwd, controller.signal), cwd, plan, batch);
+    const { path, window } = await verifyDiagnosis(run, cwd, plan, batch, 1);
+    await verifyStopReview(runNode, cwd, path, window);
+    await verifyDurableSmoke(run, runNode, cwd, plan);
     await verifyReadingList(run);
     await verifyBookJourney(run);
     await verifyBookVisual(run);
+    await verifySaveFlow(run);
     check(!controller.signal.aborted, 'Quickstart interrupted.');
   } finally {
     process.removeListener('SIGINT', abort);
     process.removeListener('SIGTERM', abort);
     rmSync(cwd, { recursive: true, force: true });
   }
-  console.log('agentic-ux 0.8.0: suite validation and four plans passed.');
+  console.log('agentic-ux 0.9.0: suite validation and four plans passed.');
   console.log('Mock smoke: one verified pass with batch and JSON, Markdown, and HTML reports.');
   console.log('Stop review: one stripped window, zero pairs, agreement unknown (synthetic blank ballots).');
+  console.log('Durable smoke: one passing cancellation with tester reload confirmation.');
+  console.log('Persistence review: zero pairs, engine agreement unknown (synthetic blank ballots).');
+  console.log('Findings: none for the verified smoke.');
   console.log('Reading list: pass / observed failure / pass.');
   console.log('Book finder: pass / observed failure / pass.');
   console.log('Book finder visual: identical / narrow-only change / unavailable.');
+  console.log('Save flow: two passes, two observed failures, one unverified.');
 }
 
 try {
