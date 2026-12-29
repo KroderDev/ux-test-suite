@@ -85,12 +85,12 @@ jobs:
           package-manager-cache: false
       - name: Verify release assets in an empty project
         env:
-          ARCHIVE_SHA256: 'b99dde25928e6e4d0b558d07b7c94bc754f77e6f2e9e5f39b34057ce66287ba7'
+          ARCHIVE_SHA256: '4345b8ba4face35c69bc71789eaa8a431a256319d91138c14d5981ad38d26d3d'
         run: |
           mkdir "$RUNNER_TEMP/consumer"
           cd "$RUNNER_TEMP/consumer"
-          release=https://github.com/KroderDev/agentic-ux/releases/download/v0.8.0
-          archive=agentic-ux-0.8.0.tgz
+          release=https://github.com/KroderDev/agentic-ux/releases/download/v0.9.0
+          archive=agentic-ux-0.9.0.tgz
           for file in "$archive" SHA256SUMS; do
             curl --proto '=https' --fail --location --silent --show-error --max-time 60 --output "$file" "$release/$file"
           done
@@ -101,7 +101,7 @@ jobs:
         working-directory: ${{ runner.temp }}/consumer
         run: |
           npm init -y
-          npm install --ignore-scripts --no-audit --no-fund ./agentic-ux-0.8.0.tgz
+          npm install --ignore-scripts --no-audit --no-fund ./agentic-ux-0.9.0.tgz
           ./node_modules/.bin/playwright install --with-deps --only-shell chromium
       - name: Exercise plans, mock evidence and loopback checks
         working-directory: ${{ runner.temp }}/consumer

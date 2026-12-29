@@ -4,7 +4,7 @@ A versioned collection of browser-based UX test cases for [agentic-ux](https://g
 
 ## Start here
 
-Follow the [installed CLI quickstart](docs/quickstart.md) to verify the release archive, plan four cancellation experiments, diagnose a mock session and check both local apps in Chromium. The exercise includes a five-action journey and a visual change confined to the narrow viewport.
+Follow the [installed CLI quickstart](docs/quickstart.md) to verify the release archive, plan four cancellation experiments and compare immediate and reload-confirmed mock runs. The Chromium checks cover a five-action journey, a narrow-only visual change and five save flows where the next action depends on the visible controls.
 
 The [order cancellation example](scenarios/cancel-order.md) asks a customer to cancel a synthetic order. Its [assertions](assertions/cancel-order.yaml) check the final state, and its [experiment](experiments/order-cancellation.yaml) compares three personas across two model slots with two repetitions each. See the [cancellation experiment plans](docs/cancellation-experiments.md) for a one-run smoke check and separate persona and model comparisons.
 

@@ -38,7 +38,7 @@ To upgrade, resolve the published engine release tag to its full source commit a
 
 ## Installed CLI
 
-The [quickstart](quickstart.md) job checks the v0.8.0 consumer interface independently of source conformance. Its read-only runner downloads the release archive and checksum manifest from GitHub, verifies the archive against both the reviewed digest in CI and the manifest, then installs it with lifecycle scripts disabled in an empty project. The matching Playwright binary installs Chromium. The exercise uses synthetic inputs, blank ballots and loopback servers. It needs no model credentials and uploads no reports or screenshots.
+The [quickstart](quickstart.md) job checks the v0.9.0 consumer interface independently of source conformance. Its read-only runner downloads the release archive and checksum manifest from GitHub, verifies the archive against both the reviewed digest in CI and the manifest, then installs it with lifecycle scripts disabled in an empty project. The matching Playwright binary installs Chromium. It checks both cancellation policies, empty findings for the verified smoke, two blank review protocols and browser controls including false-success cases. It needs no model credentials and uploads no reports or screenshots.
 
 To upgrade, verify the release tag against its source commit, review the package inventory and production dependencies, and reproduce the archive from the tagged checkout. Check its SHA-256 independently before replacing the version and digest in CI. Update the [exercise](../scripts/quickstart.mjs), tests, instructions and compatibility record together. Changes to this pin do not implicitly upgrade the source conformance pin.
 
